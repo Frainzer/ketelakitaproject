@@ -1,0 +1,20 @@
+{
+  "editor.tabSize": 2,
+  "editor.insertSpaces": true,
+  "debug.javascript.autoAttachFilter": "smart",
+  "tailwindCSS.includeLanguages": {
+    "html": "html",
+    "javascript": "javascript"
+  },
+  "tailwindCSS.experimental.classRegex": [
+    ["className\\s*=\\s*[\"'`]([^\"'`]*)[\"'`]", "class\\s*=\\s*[\"'`]([^\"'`]*)[\"'`]"]
+  ],
+  "files.associations": {
+    "*.sqlite": "sqlite"
+  },
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/*.sqlite-shm": true,
+    "**/*.sqlite-wal": true
+  }
+}

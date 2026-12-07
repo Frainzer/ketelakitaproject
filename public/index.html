@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" id="kk-theme-color" content="#F6F2EA" />
+  <title>KETELA KITA — Ketela Mustofa + Teri Renyah &amp; Gurih</title>
+  <meta name="description" content="KETELA KITA adalah UMKM camilan Ketela Mustofa + Ikan Teri renyah dengan varian Original dan Pedas. Pesan online mudah, tersedia Paket Hemat 3 pcs." />
+  <meta name="keywords" content="Ketela Mustofa, Ketela Teri, Camilan UMKM, KETELA KITA, Snack Mahasiswa, Paket Hemat Ketela" />
+  <meta property="og:title" content="KETELA KITA — Renyahnya Ketela, Nikmatnya Kebersamaan" />
+  <meta property="og:description" content="Pesan Ketela Mustofa + Teri varian Original, Pedas, atau Paket Hemat 3 pcs secara online." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('kk_theme') === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+          document.documentElement.classList.add('dark');
+        }
+      } catch (_) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/css/theme.css" />
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Promo Banner -->
+  <div id="promo-top-bar" class="hidden bg-[#5C3317] text-[#FEF6E4] text-xs py-2.5 px-4 text-center font-medium tracking-wide border-b border-white/10">
+    <span id="promo-top-text"></span>
+    <a href="/promo" class="underline decoration-[#F5B82E]/70 underline-offset-4 text-[#F5B82E] font-semibold ml-3 hover:opacity-85 transition">Lihat Penawaran</a>
+  </div>
+
+  <!-- 1. Navbar & Logo -->
+  <nav id="kk-navbar" class="sticky top-0 z-40 kk-navbar-shell"></nav>
+
+  <!-- 2. Hero Section, 3. Slogan Brand, 4. Tombol Beli Sekarang -->
+  <section class="kk-gradient-hero relative border-b border-[#F3E5CE]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-24 grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+      <div class="lg:col-span-6 kk-reveal">
+        <span class="kk-eyebrow mb-5">
+          UMKM Camilan Lokal — Produksi Harian
+        </span>
+        <h1 class="kk-display text-[2.25rem] sm:text-[3.35rem] lg:text-[4.1rem] font-medium text-[#5C3317] leading-[1.06] tracking-tight">
+          <span id="hero-slogan">Renyahnya Ketela, Nikmatnya Kebersamaan.</span>
+        </h1>
+        <p id="hero-tagline" class="mt-5 text-base sm:text-lg text-stone-700 leading-relaxed max-w-xl font-normal">
+          Ketela Mustofa krispi dipadukan dengan taburan ikan teri gurih dan bumbu karamel racikan rumahan. Praktis dipesan online, cocok untuk teman nugas, kerja, dan kumpul keluarga.
+        </p>
+
+        <div class="mt-8 flex flex-wrap gap-3.5">
+          <a href="#katalog" class="kk-btn-primary px-7 py-3.5 rounded-full text-sm sm:text-base inline-flex items-center justify-center">
+            Beli Sekarang
+          </a>
+          <a href="#bundling" class="kk-btn-glass px-7 py-3.5 rounded-full text-sm sm:text-base inline-flex items-center justify-center">
+            Lihat Paket Hemat
+          </a>
+        </div>
+
+        <div class="mt-10 grid grid-cols-3 gap-5 max-w-md pt-7 border-t border-[#EBD8B8]">
+          <div>
+            <div class="kk-price text-lg sm:text-xl font-extrabold text-[#EA580C]">Rp14.000</div>
+            <div class="text-xs text-stone-600 mt-0.5">Harga satuan</div>
+          </div>
+          <div class="border-l border-[#EBD8B8] pl-4">
+            <div class="kk-stat-num text-lg sm:text-xl font-extrabold text-[#5C3317]">2 Varian</div>
+            <div class="text-xs text-stone-600 mt-0.5">Original &amp; Pedas</div>
+          </div>
+          <div class="border-l border-[#EBD8B8] pl-4">
+            <div class="kk-stat-num text-lg sm:text-xl font-extrabold text-emerald-700">100% Lokal</div>
+            <div class="text-xs text-stone-600 mt-0.5">Ketela &amp; Teri pilihan</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-6 grid grid-cols-2 gap-4 sm:gap-6 items-center">
+        <div class="kk-card kk-glass-interactive kk-float-slow p-3 sm:p-3.5 kk-reveal">
+          <div class="overflow-hidden rounded-2xl">
+            <img id="hero-card1-img" src="/images/ketela-original.jpg" alt="Ketela Mustofa + Teri Original" decoding="async" fetchpriority="high" class="w-full h-52 sm:h-72 lg:h-80 object-cover" />
+          </div>
+          <div class="mt-3 flex items-center justify-between gap-2 px-1">
+            <span id="hero-card1-title" class="font-semibold text-xs sm:text-sm text-[#5C3317] truncate">Varian Original</span>
+            <span id="hero-card1-badge" class="text-[11px] font-semibold text-[#EA580C] bg-orange-50 px-2.5 py-0.5 rounded-full shrink-0">Gurih Manis</span>
+          </div>
+        </div>
+        <div class="kk-card kk-glass-interactive kk-float-slow-alt p-3 sm:p-3.5 mt-6 sm:mt-10 kk-reveal">
+          <div class="overflow-hidden rounded-2xl">
+            <img id="hero-card2-img" src="/images/ketela-pedas.jpg" alt="Ketela Mustofa + Teri Pedas" decoding="async" fetchpriority="high" class="w-full h-52 sm:h-72 lg:h-80 object-cover" />
+          </div>
+          <div class="mt-3 flex items-center justify-between gap-2 px-1">
+            <span id="hero-card2-title" class="font-semibold text-xs sm:text-sm text-[#5C3317] truncate">Varian Pedas</span>
+            <span id="hero-card2-badge" class="text-[11px] font-semibold text-red-700 bg-red-50 px-2.5 py-0.5 rounded-full shrink-0">Balado Nampol</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Katalog Produk -->
+  <section id="katalog" class="kk-lazy-section py-16 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10 kk-reveal">
+      <div>
+        <span class="kk-kicker">01 — Menu Utama <span data-brand-name>KETELA KITA</span></span>
+        <h2 class="text-3xl sm:text-4xl font-medium text-[#5C3317] mt-2">Katalog Produk</h2>
+        <p class="text-sm text-stone-600 mt-2 max-w-xl">Fokus pada dua menu andalan agar kualitas, tekstur renyah, dan racikan bumbu selalu terjaga.</p>
+      </div>
+      <a href="/promo" class="kk-btn-glass px-4 py-2 rounded-full text-xs font-semibold inline-flex items-center self-start sm:self-auto">Cek Kode Promo Tersedia</a>
+    </div>
+
+    <div id="catalog-single-container" class="grid lg:grid-cols-12 gap-7 lg:gap-8 items-start">
+      <div class="lg:col-span-12 kk-card text-center py-12 text-stone-500 text-sm">Memuat katalog produk...</div>
+    </div>
+  </section>
+
+  <!-- 6. Bagian Paket Bundling -->
+  <section id="bundling" class="kk-lazy-section py-16 sm:py-20 kk-band-glass border-y border-[#F3E5CE]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="mb-10 kk-reveal">
+        <span class="kk-kicker">02 — Lebih Hemat Untuk Kebersamaan</span>
+        <h2 class="text-3xl sm:text-4xl font-medium text-[#5C3317] mt-2">Paket Hemat <span data-brand-name>KETELA KITA</span></h2>
+      </div>
+      <div id="catalog-bundle-container"></div>
+    </div>
+  </section>
+
+  <!-- 7. Keunggulan Produk -->
+  <section id="keunggulan" class="kk-lazy-section py-16 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+    <div class="max-w-2xl mb-12 kk-reveal">
+      <span id="advantages-kicker" class="kk-kicker">03 — Standar Kualitas</span>
+      <h2 id="advantages-title" class="text-3xl sm:text-4xl font-medium text-[#5C3317] mt-2">Keunggulan Produk Kami</h2>
+      <p id="advantages-subtitle" class="text-sm text-stone-600 mt-2 leading-relaxed">Diolah secara higienis dengan bahan baku lokal pilihan sehingga menghasilkan camilan yang pas di lidah dan kantong.</p>
+    </div>
+    <div id="advantages-grid" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div class="kk-card kk-glass-interactive p-6 sm:p-7 kk-reveal" style="--kk-delay: 0ms;">
+        <div class="flex items-center justify-between pb-4 mb-4 border-b border-[#F3E5CE]">
+          <span class="kk-step-index">01</span>
+          <span class="text-[10px] uppercase tracking-[0.14em] text-stone-500 font-semibold">Tekstur</span>
+        </div>
+        <h3 class="font-bold text-[#5C3317] text-base">Renyah Tahan Lama</h3>
+        <p class="text-sm text-stone-600 mt-2 leading-relaxed">Ketela diiris tipis merata dan digoreng kering tanpa minyak berlebih, dikemas rapat dalam pouch ziplock.</p>
+      </div>
+      <div class="kk-card kk-glass-interactive p-6 sm:p-7 kk-reveal" style="--kk-delay: 70ms;">
+        <div class="flex items-center justify-between pb-4 mb-4 border-b border-[#F3E5CE]">
+          <span class="kk-step-index">02</span>
+          <span class="text-[10px] uppercase tracking-[0.14em] text-stone-500 font-semibold">Komposisi</span>
+        </div>
+        <h3 class="font-bold text-[#5C3317] text-base">Ikan Teri Melimpah</h3>
+        <p class="text-sm text-stone-600 mt-2 leading-relaxed">Menggunakan ikan teri krispi pilihan yang gurih dan kaya protein, seimbang di setiap suapan.</p>
+      </div>
+      <div class="kk-card kk-glass-interactive p-6 sm:p-7 kk-reveal" style="--kk-delay: 140ms;">
+        <div class="flex items-center justify-between pb-4 mb-4 border-b border-[#F3E5CE]">
+          <span class="kk-step-index">03</span>
+          <span class="text-[10px] uppercase tracking-[0.14em] text-stone-500 font-semibold">Racikan</span>
+        </div>
+        <h3 class="font-bold text-[#5C3317] text-base">Bumbu Karamel Autentik</h3>
+        <p class="text-sm text-stone-600 mt-2 leading-relaxed">Racikan rempah lokal tanpa pengawet buatan dengan pilihan varian Original gurih manis dan Pedas nampol.</p>
+      </div>
+      <div class="kk-card kk-glass-interactive p-6 sm:p-7 kk-reveal" style="--kk-delay: 210ms;">
+        <div class="flex items-center justify-between pb-4 mb-4 border-b border-[#F3E5CE]">
+          <span class="kk-step-index">04</span>
+          <span class="text-[10px] uppercase tracking-[0.14em] text-stone-500 font-semibold">Nilai</span>
+        </div>
+        <h3 class="font-bold text-[#5C3317] text-base">Harga Ramah Pelanggan</h3>
+        <p class="text-sm text-stone-600 mt-2 leading-relaxed">Mulai Rp14.000/pcs dan lebih irit dengan Paket Hemat 3 pcs hanya Rp40.000.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. Cara Pemesanan -->
+  <section class="kk-lazy-section py-16 sm:py-20 kk-band-glass border-y border-[#F3E5CE]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="max-w-2xl mb-10 kk-reveal">
+        <span class="kk-kicker">04 — Pemesanan Online</span>
+        <h2 class="text-3xl sm:text-4xl font-medium text-[#5C3317] mt-2">Cara Pemesanan Mudah</h2>
+      </div>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div class="kk-card p-6 kk-reveal" style="--kk-delay: 0ms;">
+          <div class="kk-step-index mb-3">01</div>
+          <h3 class="font-bold text-[#5C3317] text-base">Buka Website &amp; Pilih Menu</h3>
+          <p class="text-sm text-stone-600 mt-2 leading-relaxed">Lihat katalog Ketela Mustofa + Teri dan pilih varian yang tersedia.</p>
+        </div>
+        <div class="kk-card p-6 kk-reveal" style="--kk-delay: 70ms;">
+          <div class="kk-step-index mb-3">02</div>
+          <h3 class="font-bold text-[#5C3317] text-base">Masukkan Keranjang</h3>
+          <p class="text-sm text-stone-600 mt-2 leading-relaxed">Pilih Ketela Mustofa + Teri (Original/Pedas) atau Paket Hemat 3 pcs mix varian.</p>
+        </div>
+        <div class="kk-card p-6 kk-reveal" style="--kk-delay: 140ms;">
+          <div class="kk-step-index mb-3">03</div>
+          <h3 class="font-bold text-[#5C3317] text-base">Checkout Tanpa Wajib Daftar</h3>
+          <p class="text-sm text-stone-600 mt-2 leading-relaxed">Tersedia Guest Checkout. Gunakan kode promo jika ada, lalu pilih ambil langsung atau kirim.</p>
+        </div>
+        <div class="kk-card p-6 kk-reveal" style="--kk-delay: 210ms;">
+          <div class="kk-step-index mb-3">04</div>
+          <h3 class="font-bold text-[#5C3317] text-base">Bayar Transfer / QRIS / COD</h3>
+          <p class="text-sm text-stone-600 mt-2 leading-relaxed">Pilih Transfer Bank, scan QRIS, atau Cash on Delivery (COD) bayar tunai di tempat.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. Testimoni Pelanggan -->
+  <section id="testimoni" class="kk-lazy-section py-16 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-10 kk-reveal">
+      <div>
+        <span class="kk-kicker">05 — Ulasan Terverifikasi</span>
+        <h2 class="text-3xl sm:text-4xl font-medium text-[#5C3317] mt-2">Kata Pelanggan <span data-brand-name>KETELA KITA</span></h2>
+      </div>
+    </div>
+    <div id="testimonials-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+  </section>
+
+  <!-- 10. Informasi Kontak & 11. Tombol WhatsApp -->
+  <section id="kontak" class="kk-lazy-section py-16 sm:py-20 kk-band-glass border-t border-[#F3E5CE]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid md:grid-cols-2 gap-10 items-center">
+      <div class="kk-reveal">
+        <span class="kk-kicker">06 — Hubungi Kami</span>
+        <h2 class="text-3xl sm:text-4xl font-medium text-[#5C3317] mt-2">Informasi Kontak &amp; Pengambilan</h2>
+        <p id="contact-intro" class="text-sm text-stone-700 mt-3 leading-relaxed">Punya pertanyaan seputar stok, pemesanan dalam jumlah besar untuk acara kampus, atau kerja sama reseller?</p>
+        <div id="contact-list" class="mt-6 divide-y divide-[#F3E5CE] border-y border-[#F3E5CE] text-sm text-[#5C3317]">
+          <div id="contact-row-address" class="py-3 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1">
+            <span class="text-[11px] uppercase tracking-[0.12em] font-semibold text-stone-500">Lokasi Stand</span>
+            <span id="contact-address" class="font-medium sm:text-right">-</span>
+          </div>
+          <div id="contact-row-hours" class="py-3 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1">
+            <span class="text-[11px] uppercase tracking-[0.12em] font-semibold text-stone-500">Jam Operasional</span>
+            <span id="contact-hours" class="font-medium sm:text-right">-</span>
+          </div>
+          <div id="contact-row-wa" class="py-3 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1">
+            <span class="text-[11px] uppercase tracking-[0.12em] font-semibold text-stone-500">WhatsApp</span>
+            <a id="contact-wa" href="#" target="_blank" rel="noopener" class="text-emerald-700 font-bold hover:underline sm:text-right">-</a>
+          </div>
+          <div id="contact-row-ig" class="py-3 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1">
+            <span class="text-[11px] uppercase tracking-[0.12em] font-semibold text-stone-500">Instagram</span>
+            <a id="contact-ig" href="#" target="_blank" rel="noopener" class="text-[#EA580C] font-bold hover:underline sm:text-right">-</a>
+          </div>
+          <div id="contact-row-email" class="py-3 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1">
+            <span class="text-[11px] uppercase tracking-[0.12em] font-semibold text-stone-500">Email</span>
+            <a id="contact-email" href="#" class="text-[#5C3317] font-medium hover:text-[#EA580C] hover:underline sm:text-right">-</a>
+          </div>
+          <div id="contact-empty-note" class="hidden py-3 text-xs italic text-stone-500">Informasi kontak sedang tidak ditampilkan.</div>
+        </div>
+        <div class="mt-7 flex flex-wrap gap-3">
+          <a id="contact-wa-btn" href="#" target="_blank" rel="noopener" class="kk-btn-primary inline-flex items-center justify-center px-6 py-3 rounded-full text-sm">
+            Chat WhatsApp
+          </a>
+          <a href="/promo" class="kk-btn-glass inline-flex items-center justify-center px-6 py-3 rounded-full text-sm">
+            Promo Aktif
+          </a>
+        </div>
+      </div>
+
+      <div class="kk-card kk-glass-interactive p-7 sm:p-8 kk-reveal" style="--kk-delay: 100ms;">
+        <span class="kk-kicker">Tentang Usaha</span>
+        <h3 class="kk-display text-2xl font-medium text-[#5C3317] mt-2 mb-3">UMKM <span data-brand-name>KETELA KITA</span></h3>
+        <p class="text-sm text-stone-600 leading-relaxed">
+          <strong data-brand-name>KETELA KITA</strong> adalah UMKM makanan ringan yang menggabungkan cita rasa tradisional Ketela Mustofa dengan ikan teri krispi dalam kemasan modern. Platform web ini mengintegrasikan katalog digital, manajemen stok otomatis, pembayaran Transfer Bank, QRIS, &amp; Cash on Delivery (COD), CRM pelanggan, dan laporan bisnis real-time.
+        </p>
+        <div class="mt-6 pt-5 border-t border-[#F3E5CE] grid grid-cols-2 gap-4 text-xs text-stone-600">
+          <div class="p-3 rounded-2xl kk-glass-subtle font-medium text-[#5C3317]">Guest Checkout Praktis</div>
+          <div class="p-3 rounded-2xl kk-glass-subtle font-medium text-[#5C3317]">Stok Real-Time Akurat</div>
+          <div class="p-3 rounded-2xl kk-glass-subtle font-medium text-[#5C3317]">Transfer Bank &amp; QRIS</div>
+          <div class="p-3 rounded-2xl kk-glass-subtle font-medium text-[#5C3317]">Cash on Delivery (COD)</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 12. Footer -->
+  <footer class="bg-[#5C3317] text-[#FEF6E4] mt-auto border-t border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col sm:flex-row items-center justify-between gap-5 text-sm">
+      <div class="flex items-center gap-3">
+        <div id="footer-logo" data-brand-logo data-brand-logo-size="34"></div>
+        <div>
+          <div class="kk-display font-semibold tracking-tight" data-brand-name>KETELA KITA</div>
+          <div class="text-xs text-[#F5B82E]">Renyahnya Ketela, Nikmatnya Kebersamaan.</div>
+        </div>
+      </div>
+      <div class="flex flex-wrap justify-center gap-6 text-xs text-amber-100/90">
+        <a href="/#katalog" class="hover:text-white transition">Katalog</a>
+        <a href="/promo" class="hover:text-white transition">Promo</a>
+        <a href="/akun" class="hover:text-white transition">Akun</a>
+        <a href="/admin" class="hover:text-white transition">Dashboard Admin</a>
+      </div>
+      <div class="text-xs text-amber-200/70">© 2026 <span data-brand-name>KETELA KITA</span> — Proyek E-Business UMKM</div>
+    </div>
+  </footer>
+
+  <!-- Floating WhatsApp Button -->
+  <a id="floating-wa-btn" href="#" target="_blank" rel="noopener" aria-label="Chat WhatsApp KETELA KITA"
+     class="kk-floating-wa fixed left-4 sm:left-5 z-30 inline-flex items-center gap-2.5 px-4 py-2.5 rounded-full font-semibold text-xs sm:text-sm transition no-print">
+    <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+    <span class="sm:hidden">WhatsApp</span>
+    <span class="hidden sm:inline">Tanya Admin</span>
+  </a>
+
+  <!-- Product Detail Modal -->
+  <div id="product-detail-modal" class="hidden fixed inset-0 z-50 kk-modal-backdrop flex items-center justify-center p-4">
+    <div class="kk-modal-glass max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 relative">
+      <button type="button" onclick="closeDetailModal()" aria-label="Tutup detail produk" class="absolute top-4 right-4 w-10 h-10 rounded-full kk-glass-subtle hover:bg-stone-200 flex items-center justify-center font-semibold text-stone-700">✕</button>
+      <div id="product-detail-body"></div>
+    </div>
+  </div>
+
+  <!-- Cart & Checkout Drawer -->
+  <div id="cart-drawer" class="hidden fixed inset-0 z-50 kk-modal-backdrop flex justify-end">
+    <div class="kk-drawer-glass w-full max-w-lg h-full flex flex-col">
+      <div class="px-5 py-4 border-b border-[#F3E5CE] flex items-center justify-between">
+        <div>
+          <h3 class="kk-display font-medium text-xl text-[#5C3317]">Keranjang &amp; Checkout</h3>
+          <p class="text-xs text-stone-500 mt-0.5">Bisa pesan langsung tanpa akun (Guest Checkout)</p>
+        </div>
+        <button type="button" onclick="closeCartDrawer()" aria-label="Tutup keranjang" class="w-10 h-10 rounded-full kk-glass-subtle hover:bg-stone-200 flex items-center justify-center font-semibold text-stone-700">✕</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-5 space-y-5">
+        <div id="cart-items-list" class="space-y-3"></div>
+
+        <!-- Promo Code -->
+        <div id="cart-promo-box" class="hidden kk-glass-subtle p-4 rounded-2xl">
+          <label class="block text-xs font-bold text-[#5C3317] mb-2">Kode Promo (Opsional)</label>
+          <div class="flex gap-2">
+            <input type="text" id="checkout-promo-input" placeholder="Contoh: KETELABARU" class="flex-1 px-3.5 py-2 rounded-xl border border-stone-300 text-sm uppercase" />
+            <button type="button" id="apply-promo-btn" class="kk-btn-brown px-4 py-2 rounded-xl text-xs font-bold">Terapkan</button>
+          </div>
+          <div id="promo-feedback" class="text-xs mt-2"></div>
+        </div>
+
+        <!-- Checkout Summary -->
+        <div id="cart-totals-box" class="hidden bg-[#FEF6E4] p-4 rounded-2xl border border-[#F5B82E]/50 space-y-2 text-sm">
+          <div class="flex justify-between"><span>Subtotal</span><strong id="cart-subtotal" class="kk-price">Rp0</strong></div>
+          <div class="flex justify-between text-emerald-700"><span>Diskon Promo</span><strong id="cart-discount" class="kk-price">-Rp0</strong></div>
+          <div class="flex justify-between text-base font-extrabold text-[#5C3317] pt-2.5 border-t border-[#E5D3B3]">
+            <span>Total Pembayaran</span><span id="cart-total" class="kk-price">Rp0</span>
+          </div>
+        </div>
+
+        <!-- Checkout Form -->
+        <form id="checkout-form" class="hidden space-y-3.5 kk-glass-subtle p-4 sm:p-5 rounded-2xl">
+          <h4 class="font-bold text-sm text-[#5C3317]">Data Pemesan &amp; Pengiriman</h4>
+          <div>
+            <label class="block text-xs font-semibold text-stone-700 mb-1">Nama Lengkap *</label>
+            <input type="text" id="co-name" required class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm" placeholder="Nama Anda" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-700 mb-1">Nomor WhatsApp *</label>
+            <input type="tel" id="co-wa" required class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm" placeholder="081234567890" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-700 mb-1">Metode Pengambilan / Pengiriman *</label>
+            <select id="co-delivery" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm">
+              <option value="pickup">Ambil Langsung di Stand KETELA KITA</option>
+              <option value="delivery">Kirim ke Alamat (Area Sekitar)</option>
+            </select>
+          </div>
+          <div>
+            <label id="co-address-label" class="block text-xs font-semibold text-stone-700 mb-1">Lokasi Pengambilan / Alamat Lengkap *</label>
+            <textarea id="co-address" rows="2" required class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-700 mb-1">Catatan Tambahan</label>
+            <input type="text" id="co-notes" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm" placeholder="Misal: ambil jam 13.00" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-700 mb-1">Metode Pembayaran *</label>
+            <select id="co-payment" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm">
+              <option value="cod">Cash on Delivery (COD — Bayar Tunai di Tempat)</option>
+            </select>
+            <p id="co-payment-hint" class="text-[11px] text-stone-500 mt-1.5"></p>
+            <div id="co-payment-preview" class="mt-2.5"></div>
+          </div>
+          <button type="submit" id="co-submit-btn" class="w-full kk-btn-primary py-3.5 rounded-full text-sm">
+            Buat Pesanan Sekarang
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Payment Instruction & Proof Upload Modal -->
+  <div id="payment-instruction-modal" class="hidden fixed inset-0 z-50 kk-modal-backdrop flex items-center justify-center p-4">
+    <div class="kk-modal-glass max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 relative">
+      <button type="button" onclick="closePaymentModal()" aria-label="Tutup instruksi pembayaran" class="absolute top-4 right-4 w-10 h-10 rounded-full kk-glass-subtle hover:bg-stone-200 flex items-center justify-center font-semibold text-stone-700">✕</button>
+      <div id="payment-instruction-body"></div>
+    </div>
+  </div>
+
+  <script defer src="/js/common.js"></script>
+  <script defer src="/js/home.js"></script>
+</body>
+</html>

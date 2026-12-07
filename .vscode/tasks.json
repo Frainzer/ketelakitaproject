@@ -1,0 +1,63 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "KETELA KITA: Start Server",
+      "type": "shell",
+      "command": "node server.js",
+      "problemMatcher": [],
+      "group": "build",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
+    },
+    {
+      "label": "KETELA KITA: Start Dev Watch",
+      "type": "shell",
+      "command": "node --watch server.js",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
+    },
+    {
+      "label": "KETELA KITA: Start Server (Debug Inspector :9229)",
+      "type": "shell",
+      "command": "node --inspect=9229 server.js",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
+    },
+    {
+      "label": "KETELA KITA: Init Database",
+      "type": "shell",
+      "command": "node src/initDb.js",
+      "problemMatcher": []
+    },
+    {
+      "label": "KETELA KITA: Reset Database",
+      "type": "shell",
+      "command": "node src/initDb.js --reset",
+      "problemMatcher": []
+    },
+    {
+      "label": "KETELA KITA: Run E2E Tests",
+      "type": "shell",
+      "command": "node --test tests/e2e.test.js",
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
+    }
+  ]
+}

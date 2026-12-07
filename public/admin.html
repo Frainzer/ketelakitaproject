@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" id="kk-theme-color" content="#F6F2EA" />
+  <title>Admin Dashboard — KETELA KITA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('kk_theme') === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+          document.documentElement.classList.add('dark');
+        }
+      } catch (_) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/css/theme.css" />
+</head>
+<body class="min-h-screen bg-[#FFFDF7]">
+  <!-- Login Gate -->
+  <div id="admin-login-gate" class="min-h-screen flex items-center justify-center p-4">
+    <div class="kk-card kk-glass-interactive max-w-md w-full p-7 sm:p-8">
+      <div class="flex items-center gap-3 mb-6">
+        <div id="admin-gate-logo" data-brand-logo data-brand-logo-size="40"></div>
+        <div>
+          <h1 class="kk-display font-medium text-xl text-[#5C3317]">Admin <span data-brand-name>KETELA KITA</span></h1>
+          <p class="text-xs text-stone-500">Login khusus Admin &amp; Staf Operasional</p>
+        </div>
+        <button type="button" data-theme-toggle class="ml-auto kk-btn-glass inline-flex items-center px-3.5 py-1.5 rounded-full text-xs font-semibold !min-h-[36px]" aria-label="Ubah tema terang atau gelap">Gelap</button>
+      </div>
+      <form id="admin-login-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-[#5C3317] mb-1.5">Email</label>
+          <input type="email" id="adm-email" required class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm" placeholder="email@domain.com" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-[#5C3317] mb-1.5">Password</label>
+          <input type="password" id="adm-password" required class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm" />
+        </div>
+        <button type="submit" class="w-full kk-btn-primary py-3 rounded-full text-sm">Masuk ke Dashboard</button>
+      </form>
+      <div class="mt-5 text-center">
+        <a href="/" class="text-xs font-bold text-[#EA580C] hover:underline">Kembali ke Toko Pelanggan</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Admin Shell -->
+  <div id="admin-shell" class="hidden min-h-screen flex flex-col lg:flex-row">
+    <!-- Sidebar -->
+    <aside class="w-full lg:w-64 lg:sticky lg:top-0 lg:h-screen bg-[#5C3317] text-[#FEF6E4] shrink-0 flex flex-col border-b lg:border-b-0 lg:border-r border-white/10">
+      <div class="p-5 border-b border-amber-900/50 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div id="admin-sidebar-logo" data-brand-logo data-brand-logo-size="34"></div>
+          <div class="min-w-0">
+            <div id="admin-sidebar-brand" data-brand-name class="kk-display font-semibold text-sm leading-tight truncate">KETELA KITA</div>
+            <div id="admin-role-badge" class="text-[11px] text-[#F5B82E] font-semibold">Admin</div>
+          </div>
+        </div>
+        <a href="/" class="text-xs underline text-amber-200 hover:text-white">Toko</a>
+      </div>
+
+      <nav id="admin-nav" class="p-3 flex lg:flex-col gap-1.5 overflow-x-auto text-sm">
+        <button type="button" data-tab="overview" class="adm-tab text-left px-3.5 py-2.5 rounded-xl font-semibold whitespace-nowrap bg-[#EA580C] text-white transition">Overview</button>
+        <button type="button" data-tab="orders" class="adm-tab text-left px-3.5 py-2.5 rounded-xl font-semibold whitespace-nowrap hover:bg-white/10 transition">Pesanan &amp; Bayar</button>
+        <button type="button" data-tab="inventory" class="adm-tab text-left px-3.5 py-2.5 rounded-xl font-semibold whitespace-nowrap hover:bg-white/10 transition">Stok &amp; Inventaris</button>
+        <button type="button" data-tab="customers" class="adm-tab text-left px-3.5 py-2.5 rounded-xl font-semibold whitespace-nowrap hover:bg-white/10 transition">Pelanggan (CRM)</button>
+        <button type="button" data-tab="reviews" class="adm-tab text-left px-3.5 py-2.5 rounded-xl font-semibold whitespace-nowrap hover:bg-white/10 transition">Ulasan</button>
+        <button type="button" data-tab="advantages" class="adm-tab text-left px-3.5 py-2.5 rounded-xl font-semibold whitespace-nowrap hover:bg-white/10 transition">Keunggulan Produk</button>
+        <button type="button" data-tab="hero" class="adm-tab text-left px-3.5 py-2.5 rounded-xl font-semibold whitespace-nowrap hover:bg-white/10 transition">Gambar Hero</button>
+        <button type="button" data-tab="branding" class="adm-tab text-left px-3.5 py-2.5 rounded-xl font-semibold whitespace-nowrap hover:bg-white/10 transition">Logo &amp; Nama Brand</button>
+        <button type="button" data-tab="contact" class="adm-tab text-left px-3.5 py-2.5 rounded-xl font-semibold whitespace-nowrap hover:bg-white/10 transition">Info Kontak &amp; WA</button>
+        <button type="button" data-tab="products" data-admin-only="1" class="adm-tab text-left px-3.5 py-2.5 rounded-xl font-semibold whitespace-nowrap hover:bg-white/10 transition">Produk &amp; Bundling</button>
+        <button type="button" data-tab="promotions" data-admin-only="1" class="adm-tab text-left px-3.5 py-2.5 rounded-xl font-semibold whitespace-nowrap hover:bg-white/10 transition">Promosi</button>
+        <button type="button" data-tab="reports" data-admin-only="1" class="adm-tab text-left px-3.5 py-2.5 rounded-xl font-semibold whitespace-nowrap hover:bg-white/10 transition">Laporan BI &amp; Biaya</button>
+        <button type="button" data-tab="payments" data-admin-only="1" class="adm-tab text-left px-3.5 py-2.5 rounded-xl font-semibold whitespace-nowrap hover:bg-white/10 transition">Metode Pembayaran</button>
+        <button type="button" data-tab="settings" data-admin-only="1" class="adm-tab text-left px-3.5 py-2.5 rounded-xl font-semibold whitespace-nowrap hover:bg-white/10 transition">Pengaturan</button>
+      </nav>
+
+      <div class="mt-auto">
+        <div class="px-4 pt-3 pb-2 border-t border-amber-900/50">
+          <button type="button" data-theme-toggle data-theme-variant="sidebar" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-[#FEF6E4] text-xs font-bold transition" aria-label="Ubah tema terang atau gelap">
+            Mode Gelap
+          </button>
+        </div>
+        <div class="px-4 py-3 border-t border-amber-900/50 flex items-center justify-between text-xs">
+          <span id="admin-user-name" class="truncate font-semibold">-</span>
+          <button type="button" id="admin-logout-btn" class="px-3 py-1.5 rounded-lg bg-red-700 hover:bg-red-800 text-white font-bold">Keluar</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Content -->
+    <main class="flex-1 p-5 sm:p-8 overflow-y-auto">
+      <div id="tab-overview" class="adm-panel space-y-6"></div>
+      <div id="tab-orders" class="adm-panel hidden space-y-6"></div>
+      <div id="tab-inventory" class="adm-panel hidden space-y-6"></div>
+      <div id="tab-customers" class="adm-panel hidden space-y-6"></div>
+      <div id="tab-reviews" class="adm-panel hidden space-y-6"></div>
+      <div id="tab-advantages" class="adm-panel hidden space-y-6"></div>
+      <div id="tab-hero" class="adm-panel hidden space-y-6"></div>
+      <div id="tab-branding" class="adm-panel hidden space-y-6"></div>
+      <div id="tab-contact" class="adm-panel hidden space-y-6"></div>
+      <div id="tab-products" class="adm-panel hidden space-y-6"></div>
+      <div id="tab-promotions" class="adm-panel hidden space-y-6"></div>
+      <div id="tab-reports" class="adm-panel hidden space-y-6"></div>
+      <div id="tab-payments" class="adm-panel hidden space-y-6"></div>
+      <div id="tab-settings" class="adm-panel hidden space-y-6"></div>
+    </main>
+  </div>
+
+  <!-- Order Detail Modal -->
+  <div id="adm-order-modal" class="hidden fixed inset-0 z-50 kk-modal-backdrop flex items-center justify-center p-4">
+    <div class="kk-modal-glass max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-7 relative">
+      <button type="button" onclick="document.getElementById('adm-order-modal').classList.add('hidden')" aria-label="Tutup modal pesanan" class="absolute top-4 right-4 w-10 h-10 rounded-full kk-glass-subtle flex items-center justify-center font-semibold">✕</button>
+      <div id="adm-order-modal-body"></div>
+    </div>
+  </div>
+
+  <script defer src="/js/common.js"></script>
+  <script defer src="/js/admin.js"></script>
+</body>
+</html>

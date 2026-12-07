@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>KETELA KITA Dev Helper</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="header">
+    <div>
+      <div class="title">KETELA KITA</div>
+      <div class="subtitle">Monitor &amp; Debug Extension</div>
+    </div>
+    <div class="status-wrap">
+      <span id="server-badge" class="badge badge-offline">Checking</span>
+      <span id="api-latency" class="muted"></span>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button type="button" class="tab-btn active" data-tab="overview">Ringkasan</button>
+    <button type="button" class="tab-btn" data-tab="debug">Debug</button>
+  </nav>
+
+  <section id="tab-overview" class="tab-panel active">
+    <div class="row-between">
+      <strong>Stok &amp; Katalog Live</strong>
+      <button type="button" id="btn-refresh" class="btn-outline">Refresh</button>
+    </div>
+    <div id="catalog-list" class="stack">Memuat...</div>
+
+    <strong>Promo Aktif</strong>
+    <div id="promo-list" class="stack">-</div>
+
+    <strong>Navigasi Cepat</strong>
+    <div class="nav-grid">
+      <button type="button" class="btn-nav" data-path="/">Toko</button>
+      <button type="button" class="btn-nav" data-path="/admin">Admin</button>
+      <button type="button" class="btn-nav" data-path="/promo">Promo</button>
+    </div>
+  </section>
+
+  <section id="tab-debug" class="tab-panel">
+    <form id="url-form" class="row-gap">
+      <input type="url" id="base-url-input" required />
+      <button type="submit" class="btn-outline">Simpan</button>
+    </form>
+
+    <div class="row-gap">
+      <button type="button" id="btn-inspect-tab" class="btn-outline w-full">Inspeksi Tab</button>
+      <button type="button" id="btn-toggle-overlay" class="btn-primary w-full">Toggle Overlay</button>
+    </div>
+    <div id="tab-inspector" class="card muted">-</div>
+
+    <div class="row-between">
+      <strong>Cek Endpoint API</strong>
+      <button type="button" id="btn-ping-api" class="btn-outline">Ping API</button>
+    </div>
+    <div id="api-check-result" class="stack muted">Klik Ping API untuk memeriksa endpoint.</div>
+  </section>
+
+  <script src="popup.js"></script>
+</body>
+</html>

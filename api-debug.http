@@ -1,0 +1,31 @@
+@baseUrl = http://localhost:3000
+
+### 1. Bootstrap (Katalog, Promo, Testimoni, Settings)
+GET {{baseUrl}}/api/bootstrap
+
+### 2. Daftar Produk
+GET {{baseUrl}}/api/products
+
+### 3. Lacak Pesanan Demo (KK-DEMO-001)
+GET {{baseUrl}}/api/orders/KK-DEMO-001
+
+### 4. Validasi Kode Promo
+POST {{baseUrl}}/api/promo/validate
+Content-Type: application/json
+
+{
+  "code": "KETELABARU",
+  "subtotal": 40000
+}
+
+### 5. Login Admin (Copy csrfToken dari respons untuk request mutasi)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@ketelakita.id",
+  "password": "AdminKetela123!"
+}
+
+### 6. Generator QR Code Website (PNG)
+GET {{baseUrl}}/api/qr/website.png?src=debug&size=300

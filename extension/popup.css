@@ -1,0 +1,91 @@
+* { box-sizing: border-box; }
+body {
+  width: 350px;
+  margin: 0;
+  padding: 12px;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  background: #FFFDF7;
+  color: #2B1B12;
+  font-size: 12px;
+}
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #F3E5CE;
+}
+.title { font-weight: 800; color: #5C3317; font-size: 14px; }
+.subtitle { font-size: 10px; color: #EA580C; }
+.status-wrap { text-align: right; }
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 10px;
+}
+.badge-online { background: #dcfce7; color: #166534; }
+.badge-offline { background: #fee2e2; color: #991b1b; }
+.tabs { display: flex; gap: 6px; margin: 10px 0; }
+.tab-btn {
+  flex: 1;
+  padding: 6px;
+  border: 1px solid #E5D3B3;
+  border-radius: 8px;
+  background: #fff;
+  color: #5C3317;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tab-btn.active { background: #EA580C; color: #fff; border-color: #EA580C; }
+.tab-panel { display: none; flex-direction: column; gap: 10px; }
+.tab-panel.active { display: flex; }
+.stack { display: flex; flex-direction: column; gap: 6px; }
+.row-between { display: flex; justify-content: space-between; align-items: center; }
+.row-gap { display: flex; gap: 6px; align-items: center; }
+.item-row, .card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px solid #F3E5CE;
+}
+.stock-pill {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #FEF6E4;
+  color: #5C3317;
+  font-weight: 700;
+  font-size: 10px;
+}
+.stock-low { background: #fee2e2; color: #991b1b; }
+.muted { color: #78716c; font-size: 11px; }
+.error-box {
+  padding: 8px;
+  border-radius: 8px;
+  background: #fee2e2;
+  color: #991b1b;
+  font-size: 11px;
+}
+input {
+  flex: 1;
+  padding: 6px 8px;
+  border: 1px solid #d6d3d1;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.btn-primary, .btn-outline, .btn-nav {
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 11px;
+  cursor: pointer;
+}
+.btn-primary { background: #EA580C; color: #fff; border: none; }
+.btn-outline { background: #fff; color: #5C3317; border: 1px solid #E5D3B3; }
+.btn-nav { background: #5C3317; color: #fff; border: none; }
+.nav-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.w-full { width: 100%; }
