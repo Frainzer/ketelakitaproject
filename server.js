@@ -108,17 +108,34 @@ function createApp({ dbPath } = {}) {
   // Serve writable uploads directory first (for serverless/Vercel /tmp uploads)
   const uploadsRoot = getUploadsRoot();
   if (path.resolve(uploadsRoot) !== path.resolve(BUNDLED_UPLOADS_DIR)) {
-    app.use('/uploads', express.static(uploadsRoot, {
-      etag: true,
-      lastModified: true,
-      setHeaders: (res) => {
-        res.setHeader('Cache-Control', 'public, max-age=3600');
-      },
-    }));
+    const uploadMimeMap = {
+      '.jpg': 'image/jpeg',
+      '.jpeg': 'image/jpeg',
+      '.png': 'image/png',
+      '.webp': 'image/webp',
+      '.gif': 'image/gif',
+      '.svg': 'image/svg+xml',
+    };
+    app.use('/uploads', (req, res, next) => {
+      if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+      const rel = String(req.path || '').replace(/^\/+/, '');
+      if (!rel) return next();
+      const rootResolved = path.resolve(uploadsRoot);
+      const candidate = path.resolve(path.join(rootResolved, rel));
+      if (!candidate.startsWith(rootResolved)) return next();
+      if (!fs.existsSync(candidate)) return next();
+      const stat = fs.statSync(candidate);
+      if (!stat.isFile()) return next();
+      const mime = uploadMimeMap[path.extname(candidate).toLowerCase()] || 'application/octet-stream';
+      res.setHeader('Content-Type', mime);
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      return res.send(fs.readFileSync(candidate));
+    });
   }
 
-  // Static files with smart cache headers
+  // Static files with smart cache headers (index: false so GET / uses gzipped app.get('/') cleanly on Vercel)
   app.use(express.static(publicDir, {
+    index: false,
     etag: true,
     lastModified: true,
     setHeaders: (res, filePath) => {
@@ -152,16 +169,24 @@ function createApp({ dbPath } = {}) {
 
   // Clean HTML page routes (gzipped)
   app.get('/', (req, res) => {
-    sendCompressedAsset(req, res, path.join(publicDir, 'index.html'), 'text/html; charset=utf-8', 'public, max-age=0, must-revalidate');
+    if (!sendCompressedAsset(req, res, path.join(publicDir, 'index.html'), 'text/html; charset=utf-8', 'public, max-age=0, must-revalidate')) {
+      res.status(404).send('Not Found');
+    }
   });
   app.get('/admin', (req, res) => {
-    sendCompressedAsset(req, res, path.join(publicDir, 'admin.html'), 'text/html; charset=utf-8', 'public, max-age=0, must-revalidate');
+    if (!sendCompressedAsset(req, res, path.join(publicDir, 'admin.html'), 'text/html; charset=utf-8', 'public, max-age=0, must-revalidate')) {
+      res.status(404).send('Not Found');
+    }
   });
   app.get('/akun', (req, res) => {
-    sendCompressedAsset(req, res, path.join(publicDir, 'akun.html'), 'text/html; charset=utf-8', 'public, max-age=0, must-revalidate');
+    if (!sendCompressedAsset(req, res, path.join(publicDir, 'akun.html'), 'text/html; charset=utf-8', 'public, max-age=0, must-revalidate')) {
+      res.status(404).send('Not Found');
+    }
   });
   app.get('/promo', (req, res) => {
-    sendCompressedAsset(req, res, path.join(publicDir, 'promo.html'), 'text/html; charset=utf-8', 'public, max-age=0, must-revalidate');
+    if (!sendCompressedAsset(req, res, path.join(publicDir, 'promo.html'), 'text/html; charset=utf-8', 'public, max-age=0, must-revalidate')) {
+      res.status(404).send('Not Found');
+    }
   });
 
   // Fallback error handler
