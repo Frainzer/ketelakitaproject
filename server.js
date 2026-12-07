@@ -228,4 +228,13 @@ if (require.main === module) {
   process.on('SIGTERM', shutdown);
 }
 
-module.exports = { createApp };
+let cachedServerlessApp = null;
+function serverlessHandler(req, res) {
+  if (!cachedServerlessApp) {
+    cachedServerlessApp = createApp().app;
+  }
+  return cachedServerlessApp(req, res);
+}
+serverlessHandler.createApp = createApp;
+
+module.exports = serverlessHandler;
