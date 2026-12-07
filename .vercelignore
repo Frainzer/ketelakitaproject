@@ -1,0 +1,13 @@
+.git
+.vscode
+.env
+database/*.sqlite
+database/*.sqlite-wal
+database/*.sqlite-shm
+docs
+extension
+tests
+public/uploads/proofs
+*.bat
+api-debug.http
+*.log

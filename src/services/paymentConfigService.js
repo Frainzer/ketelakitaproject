@@ -2,11 +2,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { sanitizeText } = require('../security');
-
-const DEFAULT_CONFIG_PATH = path.join(__dirname, '..', 'config', 'payment-methods.json');
+const { getPaymentConfigPath } = require('../runtimePaths');
 
 function getConfigFilePath() {
-  return process.env.KETELA_PAYMENT_CONFIG_PATH || DEFAULT_CONFIG_PATH;
+  return getPaymentConfigPath();
 }
 
 function readCustomPaymentMethods() {

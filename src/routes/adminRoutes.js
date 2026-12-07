@@ -33,8 +33,8 @@ const {
   syncAllToSupabase,
   scheduleSupabaseSync,
 } = require('../services/supabaseService');
+const { getUploadsRoot } = require('../runtimePaths');
 
-const PUBLIC_DIR = path.join(__dirname, '..', '..', 'public');
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 3 * 1024 * 1024 },
@@ -42,13 +42,19 @@ const upload = multer({
 
 function safeUnlinkUpload(relUrl, requiredPrefix) {
   if (!relUrl || typeof relUrl !== 'string' || !relUrl.startsWith(requiredPrefix)) return false;
-  const diskPath = path.join(PUBLIC_DIR, relUrl.replace(/^\//, ''));
-  const resolved = path.resolve(diskPath);
-  const allowedRoot = path.resolve(path.join(PUBLIC_DIR, requiredPrefix.replace(/^\//, '')));
-  if (!resolved.startsWith(allowedRoot)) return false;
-  if (fs.existsSync(resolved)) {
-    fs.unlinkSync(resolved);
-    return true;
+  const subPath = relUrl.replace(/^\/uploads\//, '');
+  const requiredSub = requiredPrefix.replace(/^\/uploads\//, '');
+  const uploadsRoot = path.resolve(getUploadsRoot());
+  const diskPath = path.resolve(path.join(uploadsRoot, subPath));
+  const allowedRoot = path.resolve(path.join(uploadsRoot, requiredSub));
+  if (!diskPath.startsWith(allowedRoot)) return false;
+  try {
+    if (fs.existsSync(diskPath)) {
+      fs.unlinkSync(diskPath);
+      return true;
+    }
+  } catch (_) {
+    return false;
   }
   return false;
 }
@@ -647,7 +653,7 @@ function createAdminRouter(db) {
     const check = validateImageBuffer(req.file.buffer, req.file.originalname, req.file.mimetype);
     if (!check.valid) return res.status(400).json({ error: check.error });
 
-    const dir = path.join(PUBLIC_DIR, 'uploads', 'hero');
+    const dir = path.join(getUploadsRoot(), 'hero');
     fs.mkdirSync(dir, { recursive: true });
     const filename = `hero-${slot}-${crypto.randomBytes(5).toString('hex')}${check.ext}`;
     fs.writeFileSync(path.join(dir, filename), req.file.buffer);
@@ -715,7 +721,7 @@ function createAdminRouter(db) {
     const check = validateImageBuffer(req.file.buffer, req.file.originalname, req.file.mimetype);
     if (!check.valid) return res.status(400).json({ error: check.error });
 
-    const dir = path.join(PUBLIC_DIR, 'uploads', 'brand');
+    const dir = path.join(getUploadsRoot(), 'brand');
     fs.mkdirSync(dir, { recursive: true });
     const filename = `logo-${crypto.randomBytes(6).toString('hex')}${check.ext}`;
     fs.writeFileSync(path.join(dir, filename), req.file.buffer);
@@ -1077,7 +1083,7 @@ function createAdminRouter(db) {
     const check = validateImageBuffer(req.file.buffer, req.file.originalname, req.file.mimetype);
     if (!check.valid) return res.status(400).json({ error: check.error });
 
-    const dir = path.join(PUBLIC_DIR, 'uploads', 'products');
+    const dir = path.join(getUploadsRoot(), 'products');
     fs.mkdirSync(dir, { recursive: true });
     const filename = `prod-${productId}-${crypto.randomBytes(5).toString('hex')}${check.ext}`;
     fs.writeFileSync(path.join(dir, filename), req.file.buffer);
@@ -1322,7 +1328,7 @@ function createAdminRouter(db) {
     if (!check.valid) {
       throw Object.assign(new Error(check.error), { status: 400 });
     }
-    const dir = path.join(PUBLIC_DIR, 'uploads', 'qris');
+    const dir = path.join(getUploadsRoot(), 'qris');
     fs.mkdirSync(dir, { recursive: true });
     const filename = `qris-${Date.now()}-${crypto.randomBytes(4).toString('hex')}${check.ext}`;
     fs.writeFileSync(path.join(dir, filename), file.buffer);

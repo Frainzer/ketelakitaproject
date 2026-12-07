@@ -1,17 +1,12 @@
-const fs = require('node:fs');
-const path = require('node:path');
 const { withTransaction } = require('../db');
 const { generateCode, sanitizeText, normalizeWhatsapp } = require('../security');
 const { findCustomPaymentMethod } = require('./paymentConfigService');
-
-const PUBLIC_DIR = path.join(__dirname, '..', '..', 'public');
+const { resolveUploadDiskPath } = require('../runtimePaths');
 
 function isAvailableImageUrl(url) {
   if (!url || typeof url !== 'string') return false;
   if (!url.startsWith('/uploads/')) return true;
-  const candidate = path.resolve(path.join(PUBLIC_DIR, url.replace(/^\/+/, '')));
-  if (!candidate.startsWith(path.resolve(PUBLIC_DIR))) return false;
-  return fs.existsSync(candidate);
+  return Boolean(resolveUploadDiskPath(url));
 }
 
 function getSettingsMap(db) {

@@ -1,18 +1,23 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
+const { getDefaultDbPath } = require('./runtimePaths');
 
 const DB_DIR = path.join(__dirname, '..', 'database');
 const DEFAULT_DB_PATH = path.join(DB_DIR, 'ketela_kita.sqlite');
 
 let dbInstance = null;
 
-function getDb(dbPath = process.env.KETELA_DB_PATH || DEFAULT_DB_PATH) {
+function getDb(dbPath = getDefaultDbPath()) {
   if (dbInstance) return dbInstance;
   fs.mkdirSync(path.dirname(dbPath), { recursive: true });
   dbInstance = new DatabaseSync(dbPath);
   dbInstance.exec('PRAGMA foreign_keys = ON;');
-  dbInstance.exec('PRAGMA journal_mode = WAL;');
+  try {
+    dbInstance.exec('PRAGMA journal_mode = WAL;');
+  } catch (_) {
+    // Fallback to default journal mode if WAL is unsupported on ephemeral FS
+  }
   return dbInstance;
 }
 

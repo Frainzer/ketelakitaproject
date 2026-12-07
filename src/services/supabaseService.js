@@ -3,11 +3,10 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { sanitizeText } = require('../security');
 const { listCustomPaymentMethods } = require('./paymentConfigService');
-
-const DEFAULT_SUPABASE_CONFIG_PATH = path.join(__dirname, '..', 'config', 'supabase.json');
+const { getSupabaseConfigPath } = require('../runtimePaths');
 
 function getConfigPath() {
-  return process.env.KETELA_SUPABASE_CONFIG_PATH || DEFAULT_SUPABASE_CONFIG_PATH;
+  return getSupabaseConfigPath();
 }
 
 function readStoredConfig() {

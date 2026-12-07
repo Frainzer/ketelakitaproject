@@ -17,6 +17,7 @@ const {
 } = require('../services/orderService');
 const { buildPublicPaymentMethods, findCustomPaymentMethod } = require('../services/paymentConfigService');
 const { scheduleSupabaseSync } = require('../services/supabaseService');
+const { getUploadsRoot } = require('../runtimePaths');
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -153,7 +154,7 @@ function createPublicRouter(db) {
       return res.status(400).json({ error: check.error });
     }
 
-    const uploadsDir = path.join(__dirname, '..', '..', 'public', 'uploads', 'proofs');
+    const uploadsDir = path.join(getUploadsRoot(), 'proofs');
     fs.mkdirSync(uploadsDir, { recursive: true });
     const filename = `proof-${order.id}-${crypto.randomBytes(6).toString('hex')}${check.ext}`;
     const diskPath = path.join(uploadsDir, filename);

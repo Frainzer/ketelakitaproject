@@ -8,6 +8,7 @@ const { attachSession } = require('./src/middleware/auth');
 const { createAuthRouter } = require('./src/routes/authRoutes');
 const { createPublicRouter } = require('./src/routes/publicRoutes');
 const { createAdminRouter } = require('./src/routes/adminRoutes');
+const { getUploadsRoot, BUNDLED_UPLOADS_DIR } = require('./src/runtimePaths');
 
 function loadEnvFileIfPresent() {
   const envPath = path.join(__dirname, '.env');
@@ -103,6 +104,18 @@ function createApp({ dbPath } = {}) {
     if (sendCompressedAsset(req, res, candidate, extMap[ext], 'public, max-age=0, must-revalidate')) return;
     next();
   });
+
+  // Serve writable uploads directory first (for serverless/Vercel /tmp uploads)
+  const uploadsRoot = getUploadsRoot();
+  if (path.resolve(uploadsRoot) !== path.resolve(BUNDLED_UPLOADS_DIR)) {
+    app.use('/uploads', express.static(uploadsRoot, {
+      etag: true,
+      lastModified: true,
+      setHeaders: (res) => {
+        res.setHeader('Cache-Control', 'public, max-age=3600');
+      },
+    }));
+  }
 
   // Static files with smart cache headers
   app.use(express.static(publicDir, {
