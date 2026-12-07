@@ -1,3 +1,4 @@
+const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
 const express = require('express');
@@ -8,10 +9,58 @@ const { createAuthRouter } = require('./src/routes/authRoutes');
 const { createPublicRouter } = require('./src/routes/publicRoutes');
 const { createAdminRouter } = require('./src/routes/adminRoutes');
 
+function loadEnvFileIfPresent() {
+  const envPath = path.join(__dirname, '.env');
+  if (!fs.existsSync(envPath)) return;
+  try {
+    if (typeof process.loadEnvFile === 'function') {
+      process.loadEnvFile(envPath);
+      return;
+    }
+  } catch (_) {}
+  const lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const eqIdx = trimmed.indexOf('=');
+    if (eqIdx === -1) continue;
+    const k = trimmed.slice(0, eqIdx).trim();
+    const v = trimmed.slice(eqIdx + 1).trim().replace(/^["']|["']$/g, '');
+    if (k && process.env[k] === undefined) process.env[k] = v;
+  }
+}
+
+loadEnvFileIfPresent();
+
+function sendCompressedAsset(req, res, absPath, contentType, cacheControl) {
+  if (!fs.existsSync(absPath)) return false;
+  const stat = fs.statSync(absPath);
+  if (!stat.isFile()) return false;
+  const etag = `W/"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`;
+  res.setHeader('ETag', etag);
+  res.setHeader('Cache-Control', cacheControl);
+  if (req.headers['if-none-match'] === etag) {
+    res.status(304).end();
+    return true;
+  }
+  const raw = fs.readFileSync(absPath);
+  res.setHeader('Content-Type', contentType);
+  const accept = String(req.headers['accept-encoding'] || '');
+  if (accept.includes('gzip') && raw.length >= 1024) {
+    res.setHeader('Content-Encoding', 'gzip');
+    res.setHeader('Vary', 'Accept-Encoding');
+    res.send(zlib.gzipSync(raw));
+  } else {
+    res.send(raw);
+  }
+  return true;
+}
+
 function createApp({ dbPath } = {}) {
   const db = initDatabase({ dbPath });
   const app = express();
 
+  app.set('trust proxy', 1);
   app.disable('x-powered-by');
   app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -38,12 +87,32 @@ function createApp({ dbPath } = {}) {
   });
   app.use(attachSession(db));
 
+  // Gzipped HTML, CSS, & JS assets for fast mobile/Android loading
+  const publicDir = path.join(__dirname, 'public');
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+    const extMap = {
+      '.html': 'text/html; charset=utf-8',
+      '.css': 'text/css; charset=utf-8',
+      '.js': 'application/javascript; charset=utf-8',
+    };
+    const ext = path.extname(req.path);
+    if (!extMap[ext]) return next();
+    const candidate = path.resolve(path.join(publicDir, req.path.replace(/^\/+/, '')));
+    if (!candidate.startsWith(path.resolve(publicDir))) return next();
+    if (sendCompressedAsset(req, res, candidate, extMap[ext], 'public, max-age=0, must-revalidate')) return;
+    next();
+  });
+
   // Static files with smart cache headers
-  app.use(express.static(path.join(__dirname, 'public'), {
+  app.use(express.static(publicDir, {
     etag: true,
     lastModified: true,
     setHeaders: (res, filePath) => {
-      if (filePath.includes(`${path.sep}images${path.sep}`)) {
+      if (filePath.endsWith(`${path.sep}manifest.json`)) {
+        res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+        res.setHeader('Cache-Control', 'public, max-age=3600');
+      } else if (filePath.includes(`${path.sep}images${path.sep}`) || filePath.includes(`${path.sep}icons${path.sep}`)) {
         res.setHeader('Cache-Control', 'public, max-age=86400');
       } else if (filePath.includes(`${path.sep}uploads${path.sep}`)) {
         res.setHeader('Cache-Control', 'public, max-age=3600');
@@ -53,20 +122,33 @@ function createApp({ dbPath } = {}) {
     },
   }));
 
+  // Healthcheck endpoint for hosting/load balancers
+  app.get('/health', (req, res) => {
+    try {
+      db.prepare('SELECT 1').get();
+      return res.json({ ok: true, status: 'healthy', timestamp: new Date().toISOString() });
+    } catch (err) {
+      return res.status(503).json({ ok: false, status: 'unhealthy' });
+    }
+  });
+
   // API routes
   app.use('/api/auth', createAuthRouter(db));
   app.use('/api', createPublicRouter(db));
   app.use('/api/admin', createAdminRouter(db));
 
-  // Clean HTML page routes
+  // Clean HTML page routes (gzipped)
+  app.get('/', (req, res) => {
+    sendCompressedAsset(req, res, path.join(publicDir, 'index.html'), 'text/html; charset=utf-8', 'public, max-age=0, must-revalidate');
+  });
   app.get('/admin', (req, res) => {
-    res.sendFile(path.join(__dirname, 'public', 'admin.html'));
+    sendCompressedAsset(req, res, path.join(publicDir, 'admin.html'), 'text/html; charset=utf-8', 'public, max-age=0, must-revalidate');
   });
   app.get('/akun', (req, res) => {
-    res.sendFile(path.join(__dirname, 'public', 'akun.html'));
+    sendCompressedAsset(req, res, path.join(publicDir, 'akun.html'), 'text/html; charset=utf-8', 'public, max-age=0, must-revalidate');
   });
   app.get('/promo', (req, res) => {
-    res.sendFile(path.join(__dirname, 'public', 'promo.html'));
+    sendCompressedAsset(req, res, path.join(publicDir, 'promo.html'), 'text/html; charset=utf-8', 'public, max-age=0, must-revalidate');
   });
 
   // Fallback error handler

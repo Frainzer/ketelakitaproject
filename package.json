@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "Website E-Business dan E-Commerce UMKM KETELA KITA (Ketela Mustofa + Teri)",
   "main": "server.js",
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",

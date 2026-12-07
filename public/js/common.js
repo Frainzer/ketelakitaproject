@@ -11,6 +11,7 @@
       brand_logo: '',
     },
   };
+  let deferredInstallPrompt = null;
 
   function escapeHtml(value) {
     return String(value ?? '')
@@ -241,18 +242,18 @@
 
     const cartBtn =
       activePage === 'home'
-        ? `<button type="button" id="nav-cart-btn" onclick="window.openCartDrawer && window.openCartDrawer()" class="relative kk-btn-primary px-4 py-2 rounded-full text-xs !min-h-[38px] inline-flex items-center gap-2">
+        ? `<button type="button" id="nav-cart-btn" onclick="window.openCartDrawer && window.openCartDrawer()" class="relative kk-btn-primary px-3 sm:px-4 py-2 rounded-full text-xs !min-h-[38px] inline-flex items-center gap-1.5 sm:gap-2 shrink-0">
             <span>Keranjang</span>
             <span data-cart-count class="hidden px-1.5 py-0.5 rounded-full bg-white text-[#EA580C] text-[10px] font-extrabold leading-none">0</span>
           </button>`
-        : `<a href="/#katalog" class="kk-btn-primary px-4 py-2 rounded-full text-xs !min-h-[38px] inline-flex items-center">Pesan</a>`;
+        : `<a href="/#katalog" class="kk-btn-primary px-3 sm:px-4 py-2 rounded-full text-xs !min-h-[38px] inline-flex items-center shrink-0">Pesan</a>`;
 
     nav.innerHTML = `
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-        <a href="/" class="flex items-center gap-2.5 min-w-0">
-          <div data-brand-logo data-brand-logo-size="36"></div>
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-3">
+        <a href="/" class="flex items-center gap-2 sm:gap-2.5 min-w-0">
+          <div data-brand-logo data-brand-logo-size="34"></div>
           <div class="min-w-0">
-            <div data-brand-name class="kk-display font-semibold text-base text-[#5C3317] leading-tight truncate">${escapeHtml(state.branding.brand_name)}</div>
+            <div data-brand-name class="kk-display font-semibold text-sm sm:text-base text-[#5C3317] leading-tight truncate">${escapeHtml(state.branding.brand_name)}</div>
             <div data-brand-subtitle class="text-[11px] text-stone-500 truncate hidden sm:block">${escapeHtml(state.branding.brand_subtitle)}</div>
           </div>
         </a>
@@ -267,16 +268,53 @@
             .join('')}
         </div>
 
-        <div class="flex items-center gap-2">
-          <button type="button" data-theme-toggle class="kk-btn-glass px-3.5 py-1.5 rounded-full text-xs !min-h-[38px]" aria-label="Ubah tema terang atau gelap">Gelap</button>
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button type="button" data-theme-toggle class="kk-btn-glass px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs !min-h-[38px]" aria-label="Ubah tema terang atau gelap">Gelap</button>
           ${cartBtn}
+          <button type="button" id="kk-mobile-menu-btn" aria-expanded="false" aria-controls="kk-mobile-menu" aria-label="Buka menu navigasi" class="md:hidden kk-btn-glass w-9 h-9 !min-h-[38px] rounded-full flex items-center justify-center text-sm font-bold">☰</button>
         </div>
       </div>
+
+      <div id="kk-mobile-menu" class="hidden md:hidden border-t border-[#EAD8BD] px-3 py-2.5 grid grid-cols-2 gap-2 text-xs font-bold">
+        ${links
+          .map(
+            (l) => `<a href="${l.href}" class="px-3 py-2.5 rounded-xl flex items-center justify-between ${
+              activePage === l.id
+                ? 'bg-[#EA580C] text-white'
+                : 'kk-glass-subtle text-[#5C3317]'
+            }">${escapeHtml(l.label)}</a>`
+          )
+          .join('')}
+        <button type="button" id="kk-install-app-btn" class="${deferredInstallPrompt ? '' : 'hidden'} col-span-2 px-3 py-2.5 rounded-xl bg-[#5C3317] text-[#FEF6E4] text-xs font-bold text-center">
+          + Install Aplikasi di Perangkat
+        </button>
+      </div>
     `;
+
+    const menuBtn = document.getElementById('kk-mobile-menu-btn');
+    const mobileMenu = document.getElementById('kk-mobile-menu');
+    if (menuBtn && mobileMenu) {
+      menuBtn.addEventListener('click', () => {
+        const isHidden = mobileMenu.classList.toggle('hidden');
+        menuBtn.setAttribute('aria-expanded', String(!isHidden));
+        menuBtn.textContent = isHidden ? '☰' : '✕';
+      });
+      mobileMenu.querySelectorAll('a').forEach((a) => {
+        a.addEventListener('click', () => {
+          mobileMenu.classList.add('hidden');
+          menuBtn.setAttribute('aria-expanded', 'false');
+          menuBtn.textContent = '☰';
+        });
+      });
+    }
 
     applyBranding(state.branding);
     bindThemeToggles();
     updateCartBadge();
+    const installBtn = document.getElementById('kk-install-app-btn');
+    if (installBtn) {
+      installBtn.addEventListener('click', promptInstall);
+    }
   }
 
   function statusBadge(status) {
@@ -302,6 +340,41 @@
       el.style.transform = 'translateY(0)';
     });
   }
+
+  function updateInstallButtons() {
+    const btn = document.getElementById('kk-install-app-btn');
+    if (btn) btn.classList.toggle('hidden', !deferredInstallPrompt);
+  }
+
+  async function promptInstall() {
+    if (!deferredInstallPrompt) return false;
+    deferredInstallPrompt.prompt();
+    try {
+      await deferredInstallPrompt.userChoice;
+    } catch (_) {}
+    deferredInstallPrompt = null;
+    updateInstallButtons();
+    return true;
+  }
+
+  function registerPwa() {
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      updateInstallButtons();
+    });
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      updateInstallButtons();
+    });
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      });
+    }
+  }
+
+  registerPwa();
 
   document.addEventListener('DOMContentLoaded', () => {
     bindThemeToggles();
@@ -329,5 +402,6 @@
     renderNavbar,
     statusBadge,
     refreshReveals,
+    promptInstall,
   };
 })();

@@ -4,6 +4,7 @@ database/*.sqlite-wal
 database/*.sqlite-shm
 public/uploads/proofs/
 .env
+src/config/supabase.json
 *.log
 .DS_Store
 Thumbs.db

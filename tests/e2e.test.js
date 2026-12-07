@@ -9,6 +9,7 @@ const { initDatabase } = require('../src/initDb');
 
 const TEST_DB_PATH = path.join(__dirname, '..', 'database', 'test_ketela.sqlite');
 const TEST_PAYMENT_CONFIG_PATH = path.join(__dirname, '..', 'src', 'config', 'test_payment_methods.json');
+const TEST_SUPABASE_CONFIG_PATH = path.join(__dirname, '..', 'src', 'config', 'test_supabase.json');
 
 // Minimal valid 1x1 PNG buffer
 const VALID_PNG = Buffer.from(
@@ -52,8 +53,13 @@ test.before(async () => {
   closeDb();
   if (fs.existsSync(TEST_DB_PATH)) fs.unlinkSync(TEST_DB_PATH);
   if (fs.existsSync(TEST_PAYMENT_CONFIG_PATH)) fs.unlinkSync(TEST_PAYMENT_CONFIG_PATH);
+  if (fs.existsSync(TEST_SUPABASE_CONFIG_PATH)) fs.unlinkSync(TEST_SUPABASE_CONFIG_PATH);
   process.env.KETELA_DB_PATH = TEST_DB_PATH;
   process.env.KETELA_PAYMENT_CONFIG_PATH = TEST_PAYMENT_CONFIG_PATH;
+  process.env.KETELA_SUPABASE_CONFIG_PATH = TEST_SUPABASE_CONFIG_PATH;
+  delete process.env.SUPABASE_URL;
+  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  delete process.env.SUPABASE_ANON_KEY;
   fs.writeFileSync(TEST_PAYMENT_CONFIG_PATH, '[]\n', 'utf8');
   initDatabase({ reset: true, dbPath: TEST_DB_PATH });
   const appCtx = createApp({ dbPath: TEST_DB_PATH });
@@ -74,6 +80,7 @@ test.after(async () => {
   closeDb();
   if (fs.existsSync(TEST_DB_PATH)) fs.unlinkSync(TEST_DB_PATH);
   if (fs.existsSync(TEST_PAYMENT_CONFIG_PATH)) fs.unlinkSync(TEST_PAYMENT_CONFIG_PATH);
+  if (fs.existsSync(TEST_SUPABASE_CONFIG_PATH)) fs.unlinkSync(TEST_SUPABASE_CONFIG_PATH);
   for (const relPath of createdProofFiles) {
     const absPath = path.join(__dirname, '..', 'public', relPath.replace(/^\//, ''));
     if (fs.existsSync(absPath)) fs.unlinkSync(absPath);
@@ -1294,4 +1301,293 @@ test('TC-20: Cash on Delivery (COD) checkout, proof rejection, and completion au
     biRes.data.payment_breakdown.some((pm) => pm.payment_method === 'cod' && pm.label === 'Cash on Delivery (COD)'),
     'Expected Cash on Delivery (COD) in BI payment breakdown'
   );
+});
+
+test('TC-21: Android mobile navigation & gzip assets, plus Supabase schema & admin config protection', async () => {
+  const commonJsRes = await fetch(`${baseUrl}/js/common.js`);
+  assert.equal(commonJsRes.status, 200);
+  const commonJs = await commonJsRes.text();
+  assert.ok(commonJs.includes('kk-mobile-menu-btn'), 'Expected mobile menu toggle in common.js');
+  assert.ok(commonJs.includes('kk-mobile-menu'), 'Expected mobile menu panel in common.js');
+
+  const cssRes = await fetch(`${baseUrl}/css/theme.css`);
+  assert.equal(cssRes.status, 200);
+  const css = await cssRes.text();
+  assert.ok(css.includes('kk-modal-open'), 'Expected mobile modal scroll lock in theme.css');
+
+  // Supabase SQL schema file exists and includes key tables
+  const supaSql = fs.readFileSync(path.join(__dirname, '..', 'database', 'schema_supabase.sql'), 'utf8');
+  assert.ok(supaSql.includes('CREATE TABLE IF NOT EXISTS public.orders'));
+  assert.ok(supaSql.includes('CREATE TABLE IF NOT EXISTS public.payment_methods'));
+  assert.ok(supaSql.includes('ENABLE ROW LEVEL SECURITY'));
+
+  // Staff cannot access Supabase config
+  const staff = await loginAs('staf@ketelakita.id', 'StafKetela123!');
+  const staffSupa = await reqJson('/api/admin/supabase/status', { cookie: staff.cookie });
+  assert.equal(staffSupa.status, 403);
+
+  // Admin can view & save Supabase config without leaking raw key
+  const admin = await loginAs('admin@ketelakita.id', 'AdminKetela123!');
+  const saveSupa = await reqJson('/api/admin/supabase/config', {
+    method: 'PUT',
+    cookie: admin.cookie,
+    csrfToken: admin.csrfToken,
+    body: {
+      url: 'https://demo-project.supabase.co',
+      service_role_key: 'sb_secret_test_1234567890abcdef',
+      auto_sync: true,
+    },
+  });
+  assert.equal(saveSupa.status, 200);
+  assert.equal(saveSupa.data.supabase.configured, true);
+  assert.equal(saveSupa.data.supabase.url, 'https://demo-project.supabase.co');
+  assert.ok(!JSON.stringify(saveSupa.data).includes('sb_secret_test_1234567890abcdef'));
+});
+
+test('TC-22: Admin can customize Admin & Staff credentials (RBAC, password change, create/delete)', async () => {
+  const adminHtmlRes = await fetch(`${baseUrl}/admin`);
+  assert.equal(adminHtmlRes.status, 200);
+  const adminHtml = await adminHtmlRes.text();
+  assert.ok(adminHtml.includes('data-tab="team"'), 'Expected team tab in admin.html');
+
+  // Staff blocked from /api/admin/team
+  const staff = await loginAs('staf@ketelakita.id', 'StafKetela123!');
+  const staffTeam = await reqJson('/api/admin/team', { cookie: staff.cookie });
+  assert.equal(staffTeam.status, 403);
+
+  const admin = await loginAs('admin@ketelakita.id', 'AdminKetela123!');
+  const listRes = await reqJson('/api/admin/team', { cookie: admin.cookie });
+  assert.equal(listRes.status, 200);
+  assert.ok(listRes.data.accounts.some((u) => u.email === 'staf@ketelakita.id'));
+  assert.ok(!JSON.stringify(listRes.data).includes('password_hash'));
+
+  // Admin cannot deactivate or delete self
+  const selfDeact = await reqJson(`/api/admin/team/${admin.user.id}`, {
+    method: 'PUT',
+    cookie: admin.cookie,
+    csrfToken: admin.csrfToken,
+    body: { is_active: 0 },
+  });
+  assert.equal(selfDeact.status, 400);
+
+  const selfDel = await reqJson(`/api/admin/team/${admin.user.id}`, {
+    method: 'DELETE',
+    cookie: admin.cookie,
+    csrfToken: admin.csrfToken,
+  });
+  assert.equal(selfDel.status, 400);
+
+  // Create custom staff account
+  const createRes = await reqJson('/api/admin/team', {
+    method: 'POST',
+    cookie: admin.cookie,
+    csrfToken: admin.csrfToken,
+    body: {
+      name: 'Kasir Kustom',
+      email: 'kasir@ketelakita.id',
+      role: 'staff',
+      phone: '081277778888',
+      password: 'KasirPass123!',
+    },
+  });
+  assert.equal(createRes.status, 201);
+  const createdId = createRes.data.user.id;
+
+  // Login with new custom staff credentials
+  await loginAs('kasir@ketelakita.id', 'KasirPass123!');
+
+  // Update email & password of custom staff
+  const updRes = await reqJson(`/api/admin/team/${createdId}`, {
+    method: 'PUT',
+    cookie: admin.cookie,
+    csrfToken: admin.csrfToken,
+    body: {
+      name: 'Kasir Baru',
+      email: 'kasir2@ketelakita.id',
+      new_password: 'KasirBaru456!',
+    },
+  });
+  assert.equal(updRes.status, 200);
+  assert.equal(updRes.data.user.email, 'kasir2@ketelakita.id');
+
+  // Old password fails, new email + new password succeeds
+  const oldLogin = await reqJson('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'kasir2@ketelakita.id', password: 'KasirPass123!' },
+  });
+  assert.equal(oldLogin.status, 401);
+  await loginAs('kasir2@ketelakita.id', 'KasirBaru456!');
+
+  // Delete custom staff account
+  const delRes = await reqJson(`/api/admin/team/${createdId}`, {
+    method: 'DELETE',
+    cookie: admin.cookie,
+    csrfToken: admin.csrfToken,
+  });
+  assert.equal(delRes.status, 200);
+});
+
+test('TC-23: Audit regressions (healthcheck, state transition guards, duplicate review/SKU, quantity bounds, home.js integrity)', async () => {
+  const healthRes = await reqJson('/health');
+  assert.equal(healthRes.status, 200);
+  assert.equal(healthRes.data.ok, true);
+  assert.equal(healthRes.data.status, 'healthy');
+
+  // Verify no stray sel.value === 'cod' bug in home.js
+  const homeJs = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'home.js'), 'utf8');
+  assert.ok(!homeJs.includes("else if (sel.value === 'cod')"), 'No stray sel.value === cod branches in home.js');
+
+  // Quantity validation
+  const badQtyRes = await reqJson('/api/orders', {
+    method: 'POST',
+    body: {
+      customer_name: 'Qty Invalid',
+      customer_whatsapp: '081234567890',
+      delivery_method: 'pickup',
+      delivery_address: 'Stand',
+      payment_method: 'cod',
+      items: [{ product_id: 1, variant_id: 1, quantity: 0 }],
+    },
+  });
+  assert.equal(badQtyRes.status, 400);
+
+  // Create order, cancel it, then block reactivation / verification / proof upload
+  const admin = await loginAs('admin@ketelakita.id', 'AdminKetela123!');
+  const ordRes = await reqJson('/api/orders', {
+    method: 'POST',
+    body: {
+      customer_name: 'Audit Order',
+      customer_whatsapp: '081234567899',
+      delivery_method: 'pickup',
+      delivery_address: 'Stand',
+      payment_method: 'transfer_bank',
+      items: [{ product_id: 1, variant_id: 1, quantity: 1 }],
+    },
+  });
+  assert.equal(ordRes.status, 201);
+  const oid = ordRes.data.order.id;
+  const ocode = ordRes.data.order.order_code;
+
+  const cancelRes = await reqJson(`/api/admin/orders/${oid}/status`, {
+    method: 'PATCH',
+    cookie: admin.cookie,
+    csrfToken: admin.csrfToken,
+    body: { order_status: 'Dibatalkan' },
+  });
+  assert.equal(cancelRes.status, 200);
+
+  const reactivateRes = await reqJson(`/api/admin/orders/${oid}/status`, {
+    method: 'PATCH',
+    cookie: admin.cookie,
+    csrfToken: admin.csrfToken,
+    body: { order_status: 'Diproses' },
+  });
+  assert.equal(reactivateRes.status, 400);
+
+  const verifyCancelledRes = await reqJson(`/api/admin/orders/${oid}/verify-payment`, {
+    method: 'POST',
+    cookie: admin.cookie,
+    csrfToken: admin.csrfToken,
+    body: { action: 'approve' },
+  });
+  assert.equal(verifyCancelledRes.status, 400);
+
+  const proofCancelledForm = new FormData();
+  proofCancelledForm.append('sender_name', 'Audit');
+  proofCancelledForm.append('proof', new Blob([VALID_PNG], { type: 'image/png' }), 'p.png');
+  const proofCancelledRes = await reqJson(`/api/orders/${ocode}/payment-proof`, {
+    method: 'POST',
+    body: proofCancelledForm,
+  });
+  assert.equal(proofCancelledRes.status, 400);
+
+  // Duplicate review on same completed order + product blocked (409)
+  const doneCodRes = await reqJson('/api/orders', {
+    method: 'POST',
+    body: {
+      customer_name: 'Audit Reviewer',
+      customer_whatsapp: '081234567888',
+      delivery_method: 'pickup',
+      delivery_address: 'Stand',
+      payment_method: 'cod',
+      items: [{ product_id: 1, variant_id: 1, quantity: 1 }],
+    },
+  });
+  assert.equal(doneCodRes.status, 201);
+  await reqJson(`/api/admin/orders/${doneCodRes.data.order.id}/status`, {
+    method: 'PATCH',
+    cookie: admin.cookie,
+    csrfToken: admin.csrfToken,
+    body: { order_status: 'Selesai' },
+  });
+  const rev1 = await reqJson(`/api/orders/${doneCodRes.data.order.order_code}/review`, {
+    method: 'POST',
+    body: { product_id: 1, rating: 5, comment: 'Mantap sekali!' },
+  });
+  assert.equal(rev1.status, 201);
+  const revDup = await reqJson(`/api/orders/${doneCodRes.data.order.order_code}/review`, {
+    method: 'POST',
+    body: { product_id: 1, rating: 5, comment: 'Spam ulang!' },
+  });
+  assert.equal(revDup.status, 409);
+
+  // Duplicate SKU blocked with 409 (not 500)
+  const firstSkuRes = await reqJson('/api/admin/products/1/variants', {
+    method: 'POST',
+    cookie: admin.cookie,
+    csrfToken: admin.csrfToken,
+    body: { name: 'Uji SKU Unik', sku: 'SKU-TEST-DUP', initial_stock: 5 },
+  });
+  assert.equal(firstSkuRes.status, 201);
+  const createdVar = firstSkuRes.data.products.find((p) => p.id === 1).variants.find((v) => v.sku === 'SKU-TEST-DUP');
+  const dupSkuRes = await reqJson('/api/admin/products/1/variants', {
+    method: 'POST',
+    cookie: admin.cookie,
+    csrfToken: admin.csrfToken,
+    body: { name: 'Duplikat SKU', sku: 'SKU-TEST-DUP', initial_stock: 5 },
+  });
+  assert.equal(dupSkuRes.status, 409);
+  if (createdVar) {
+    await reqJson(`/api/admin/products/1/variants/${createdVar.id}`, {
+      method: 'DELETE',
+      cookie: admin.cookie,
+      csrfToken: admin.csrfToken,
+    });
+  }
+});
+
+test('TC-24: PWA manifest, icons, service worker, and HTML meta tags work properly', async () => {
+  const manifestRes = await fetch(`${baseUrl}/manifest.json`);
+  assert.equal(manifestRes.status, 200);
+  assert.ok((manifestRes.headers.get('content-type') || '').includes('manifest+json'));
+  const manifest = await manifestRes.json();
+  assert.equal(manifest.display, 'standalone');
+  assert.equal(manifest.start_url, '/');
+  assert.ok(manifest.icons.some((ic) => ic.sizes === '192x192' && ic.type === 'image/png'));
+  assert.ok(manifest.icons.some((ic) => ic.sizes === '512x512' && ic.type === 'image/png'));
+
+  for (const iconPath of ['/icons/icon-192.png', '/icons/icon-512.png']) {
+    const iconRes = await fetch(`${baseUrl}${iconPath}`);
+    assert.equal(iconRes.status, 200);
+    const buf = Buffer.from(await iconRes.arrayBuffer());
+    assert.equal(buf[0], 0x89);
+    assert.equal(buf[1], 0x50);
+    assert.equal(buf[2], 0x4e);
+    assert.equal(buf[3], 0x47);
+  }
+
+  const swRes = await fetch(`${baseUrl}/sw.js`);
+  assert.equal(swRes.status, 200);
+  const swText = await swRes.text();
+  assert.ok(swText.includes("url.pathname.startsWith('/api/')"), 'Service worker must bypass /api/ cache');
+
+  for (const route of ['/', '/promo', '/akun', '/admin']) {
+    const htmlRes = await fetch(`${baseUrl}${route}`);
+    assert.equal(htmlRes.status, 200);
+    const html = await htmlRes.text();
+    assert.ok(html.includes('href="/manifest.json"'), `Expected manifest link on ${route}`);
+  }
+
+  const commonJs = await (await fetch(`${baseUrl}/js/common.js`)).text();
+  assert.ok(commonJs.includes("serviceWorker.register('/sw.js')"));
 });

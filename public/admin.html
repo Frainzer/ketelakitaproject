@@ -3,7 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="KETELA KITA" />
   <meta name="theme-color" id="kk-theme-color" content="#F6F2EA" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
   <title>Admin Dashboard — KETELA KITA</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -81,6 +87,7 @@
         <button type="button" data-tab="promotions" data-admin-only="1" class="adm-tab text-left px-3.5 py-2.5 rounded-xl font-semibold whitespace-nowrap hover:bg-white/10 transition">Promosi</button>
         <button type="button" data-tab="reports" data-admin-only="1" class="adm-tab text-left px-3.5 py-2.5 rounded-xl font-semibold whitespace-nowrap hover:bg-white/10 transition">Laporan BI &amp; Biaya</button>
         <button type="button" data-tab="payments" data-admin-only="1" class="adm-tab text-left px-3.5 py-2.5 rounded-xl font-semibold whitespace-nowrap hover:bg-white/10 transition">Metode Pembayaran</button>
+        <button type="button" data-tab="team" data-admin-only="1" class="adm-tab text-left px-3.5 py-2.5 rounded-xl font-semibold whitespace-nowrap hover:bg-white/10 transition">Akun Admin &amp; Staf</button>
         <button type="button" data-tab="settings" data-admin-only="1" class="adm-tab text-left px-3.5 py-2.5 rounded-xl font-semibold whitespace-nowrap hover:bg-white/10 transition">Pengaturan</button>
       </nav>
 
@@ -112,13 +119,14 @@
       <div id="tab-promotions" class="adm-panel hidden space-y-6"></div>
       <div id="tab-reports" class="adm-panel hidden space-y-6"></div>
       <div id="tab-payments" class="adm-panel hidden space-y-6"></div>
+      <div id="tab-team" class="adm-panel hidden space-y-6"></div>
       <div id="tab-settings" class="adm-panel hidden space-y-6"></div>
     </main>
   </div>
 
   <!-- Order Detail Modal -->
-  <div id="adm-order-modal" class="hidden fixed inset-0 z-50 kk-modal-backdrop flex items-center justify-center p-4">
-    <div class="kk-modal-glass max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-7 relative">
+  <div id="adm-order-modal" class="hidden fixed inset-0 z-50 kk-modal-backdrop flex items-center justify-center p-3 sm:p-4">
+    <div class="kk-modal-glass max-w-2xl w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-7 relative">
       <button type="button" onclick="document.getElementById('adm-order-modal').classList.add('hidden')" aria-label="Tutup modal pesanan" class="absolute top-4 right-4 w-10 h-10 rounded-full kk-glass-subtle flex items-center justify-center font-semibold">✕</button>
       <div id="adm-order-modal-body"></div>
     </div>

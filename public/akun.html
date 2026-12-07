@@ -4,7 +4,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="KETELA KITA" />
   <meta name="theme-color" id="kk-theme-color" content="#F6F2EA" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
   <title>Akun Pelanggan &amp; Riwayat Transaksi — KETELA KITA</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -121,8 +127,8 @@
     </div>
   </footer>
 
-  <div id="akun-payment-modal" class="hidden fixed inset-0 z-50 kk-modal-backdrop flex items-center justify-center p-4">
-    <div class="kk-modal-glass max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 sm:p-7 relative">
+  <div id="akun-payment-modal" class="hidden fixed inset-0 z-50 kk-modal-backdrop flex items-center justify-center p-3 sm:p-4">
+    <div class="kk-modal-glass max-w-lg w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-7 relative">
       <button type="button" onclick="document.getElementById('akun-payment-modal').classList.add('hidden')" aria-label="Tutup modal" class="absolute top-4 right-4 w-10 h-10 rounded-full kk-glass-subtle flex items-center justify-center font-semibold">✕</button>
       <div id="akun-payment-body"></div>
     </div>

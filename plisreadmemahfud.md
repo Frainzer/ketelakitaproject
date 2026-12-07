@@ -10,7 +10,7 @@ Platform e-commerce sekaligus sistem manajemen bisnis sederhana untuk UMKM makan
 
 ## Teknologi yang Digunakan
 - **Backend:** Node.js (v26) + Express.js
-- **Database:** SQLite (`node:sqlite` built-in) + skema referensi MySQL (`database/schema_mysql.sql`)
+- **Database:** SQLite (`node:sqlite` built-in) + skema **Supabase PostgreSQL** (`database/schema_supabase.sql`) & sinkronisasi cloud otomatis + skema referensi MySQL (`database/schema_mysql.sql`)
 - **Frontend:** HTML5, Tailwind CSS, Vanilla JavaScript, Chart.js
 - **QR Code:** Library `qrcode` (output PNG)
 

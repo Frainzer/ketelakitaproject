@@ -8,6 +8,7 @@
   let cachedAdvantages = [];
   let cachedAdvMeta = {};
   let cachedPaymentMethods = [];
+  let cachedTeamAccounts = [];
 
   async function init() {
     KK.bindThemeToggles();
@@ -71,6 +72,7 @@
           return;
         }
         KK.setSession(res.user, res.csrfToken);
+        form.reset();
         KK.toast(`Selamat datang, ${res.user.name}!`, 'success');
         showShell(res.user);
       } catch (err) {
@@ -87,6 +89,7 @@
         await KK.api('/api/auth/logout', { method: 'POST' });
       } catch (_) {}
       KK.setSession(null, null);
+      document.getElementById('admin-login-form')?.reset();
       KK.toast('Anda telah keluar dari Dashboard Admin.', 'info');
       showGate();
     });
@@ -130,6 +133,7 @@
       promotions: loadPromotions,
       reports: loadReports,
       payments: loadPayments,
+      team: loadTeamAccounts,
       settings: loadSettings,
     };
     const fn = loaders[tab];
@@ -1437,7 +1441,7 @@
                   .map(
                     (img) => `
                   <div class="relative w-24 h-24 rounded-xl overflow-hidden border border-[#F3E5CE]">
-                    <img src="${KK.escapeHtml(img.image_url)}" alt="${KK.escapeHtml(img.alt_text || p.name)}" class="w-full h-full object-cover" />
+                    <img src="${KK.escapeHtml(img.image_url)}" alt="${KK.escapeHtml(img.alt_text || p.name)}" class="w-full h-full object-cover" onerror="this.onerror=null;this.src='${p.is_bundle ? '/images/paket-hemat.jpg' : '/images/ketela-original.jpg'}'" />
                     ${img.is_primary ? '<span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-[#EA580C] text-white text-[9px] font-bold">Utama</span>' : ''}
                     <button type="button" onclick="window.__admDeleteProdImg(${p.id}, ${img.id})" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center" title="Hapus foto">✕</button>
                   </div>`
@@ -2100,16 +2104,227 @@
   };
 
   // ===========================================================================
-  // 14. SETTINGS (Admin Only)
+  // 14. TEAM CREDENTIALS (Admin & Staff Login, Admin Only)
+  // ===========================================================================
+  async function loadTeamAccounts() {
+    const panel = document.getElementById('tab-team');
+    const data = await KK.api('/api/admin/team');
+    cachedTeamAccounts = data.accounts || [];
+    const currentUserId = KK.state.user?.id;
+
+    panel.innerHTML = `
+      <div>
+        <span class="kk-kicker">Keamanan &amp; Akses</span>
+        <h1 class="text-2xl sm:text-3xl font-medium text-[#5C3317] mt-1">Kredensial Login Admin &amp; Staf</h1>
+        <p class="text-xs text-stone-500 mt-1">
+          Kelola email login, nama, role, dan password untuk akun Admin maupun Staf Operasional.
+        </p>
+      </div>
+
+      <div class="kk-card p-6 space-y-4">
+        <h2 class="text-lg font-medium text-[#5C3317]">Daftar Akun Admin &amp; Staf (${cachedTeamAccounts.length})</h2>
+        <div class="grid sm:grid-cols-2 gap-4">
+          ${cachedTeamAccounts
+            .map((u) => {
+              const isSelf = u.id === currentUserId;
+              return `
+                <div class="p-4 rounded-2xl kk-glass-subtle flex flex-col justify-between gap-3">
+                  <div class="space-y-1.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${u.role === 'admin' ? 'bg-[#EA580C] text-white' : 'bg-amber-100 text-[#5C3317]'}">
+                        ${u.role === 'admin' ? 'Admin' : 'Staf Operasional'}
+                      </span>
+                      <div class="flex items-center gap-1.5">
+                        ${isSelf ? '<span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[10px] font-bold">Akun Anda</span>' : ''}
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${u.is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-stone-700'}">
+                          ${u.is_active ? 'Aktif' : 'Nonaktif'}
+                        </span>
+                      </div>
+                    </div>
+                    <div class="font-bold text-sm text-[#5C3317]">${KK.escapeHtml(u.name)}</div>
+                    <div class="text-xs text-stone-600"><strong>Email Login:</strong> ${KK.escapeHtml(u.email)}</div>
+                    <div class="text-xs text-stone-500"><strong>WhatsApp / HP:</strong> ${KK.escapeHtml(u.phone || '-')}</div>
+                  </div>
+                  <div class="flex flex-wrap gap-2 pt-2 border-t border-[#F3E5CE]">
+                    <button type="button" onclick="window.__admEditTeamAccount(${u.id})" class="kk-btn-brown px-3.5 py-1.5 rounded-full text-xs !min-h-[34px]">
+                      Ubah Kredensial
+                    </button>
+                    ${
+                      !isSelf
+                        ? `<button type="button" onclick="window.__admDeleteTeamAccount(${u.id})" class="px-3.5 py-1.5 rounded-full bg-red-700 hover:bg-red-800 text-white text-xs font-bold">
+                            Hapus
+                          </button>`
+                        : ''
+                    }
+                  </div>
+                </div>
+              `;
+            })
+            .join('')}
+        </div>
+      </div>
+
+      <div class="kk-card p-6 space-y-4">
+        <h2 class="text-lg font-medium text-[#5C3317]">Tambah Akun Admin / Staf Baru</h2>
+        <form id="team-create-form" class="grid sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold mb-1">Nama Lengkap *</label>
+            <input type="text" name="name" required placeholder="Contoh: Kasir / Admin 2" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">Email Login *</label>
+            <input type="email" name="email" required placeholder="nama@ketelakita.id" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">Role Akses *</label>
+            <select name="role" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm">
+              <option value="staff">Staf Operasional</option>
+              <option value="admin">Admin (Akses Penuh)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">Nomor WhatsApp / HP (Opsional)</label>
+            <input type="tel" name="phone" placeholder="081234567890" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold mb-1">Password Login (minimal 8 karakter) *</label>
+            <input type="password" name="password" required minlength="8" placeholder="Minimal 8 karakter" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm" />
+          </div>
+          <div class="sm:col-span-2">
+            <button type="submit" class="kk-btn-primary px-6 py-2.5 rounded-full text-xs">Buat Akun Baru</button>
+          </div>
+        </form>
+      </div>
+    `;
+
+    document.getElementById('team-create-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      try {
+        await KK.api('/api/admin/team', {
+          method: 'POST',
+          body: Object.fromEntries(fd.entries()),
+        });
+        KK.toast('Akun admin/staf baru berhasil dibuat!', 'success');
+        loadTeamAccounts();
+      } catch (err) {
+        KK.toast(err.message, 'error');
+      }
+    });
+  }
+
+  window.__admEditTeamAccount = function (id) {
+    const u = cachedTeamAccounts.find((x) => x.id === id);
+    if (!u) return;
+    const isSelf = u.id === KK.state.user?.id;
+    const modal = document.getElementById('adm-order-modal');
+    const body = document.getElementById('adm-order-modal-body');
+
+    body.innerHTML = `
+      <div class="space-y-4">
+        <div class="pr-8">
+          <span class="kk-kicker">Ubah Kredensial</span>
+          <h3 class="kk-display text-xl text-[#5C3317] mt-1">${KK.escapeHtml(u.name)}</h3>
+        </div>
+        <form id="team-edit-form" class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">Nama Lengkap *</label>
+            <input type="text" name="name" value="${KK.escapeHtml(u.name)}" required class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">Email Login *</label>
+            <input type="email" name="email" value="${KK.escapeHtml(u.email)}" required class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">Nomor WhatsApp / HP</label>
+            <input type="tel" name="phone" value="${KK.escapeHtml(u.phone || '')}" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm" />
+          </div>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold mb-1">Role</label>
+              <select name="role" ${isSelf ? 'disabled' : ''} class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm">
+                <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin (Akses Penuh)</option>
+                <option value="staff" ${u.role === 'staff' ? 'selected' : ''}>Staf Operasional</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">Status Akun</label>
+              <select name="is_active" ${isSelf ? 'disabled' : ''} class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm">
+                <option value="1" ${u.is_active ? 'selected' : ''}>Aktif</option>
+                <option value="0" ${!u.is_active ? 'selected' : ''}>Nonaktif</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">Password Baru (Opsional, min. 8 karakter)</label>
+            <input type="password" name="new_password" minlength="8" placeholder="Kosongkan jika tidak ingin mengubah password" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm" />
+          </div>
+          <button type="submit" class="w-full kk-btn-primary py-2.5 rounded-full text-sm">Simpan Kredensial</button>
+        </form>
+      </div>
+    `;
+    modal.classList.remove('hidden');
+
+    document.getElementById('team-edit-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const formEl = e.target;
+      const payload = {
+        name: formEl.name.value.trim(),
+        email: formEl.email.value.trim(),
+        phone: formEl.phone.value.trim(),
+      };
+      if (!isSelf) {
+        payload.role = formEl.role.value;
+        payload.is_active = Number(formEl.is_active.value);
+      }
+      const newPw = formEl.new_password.value;
+      if (newPw) payload.new_password = newPw;
+
+      try {
+        const res = await KK.api(`/api/admin/team/${id}`, {
+          method: 'PUT',
+          body: payload,
+        });
+        if (isSelf && res.user) {
+          KK.state.user = res.user;
+          const nameEl = document.getElementById('admin-user-name');
+          if (nameEl) nameEl.textContent = res.user.name;
+        }
+        KK.toast('Kredensial akun berhasil diperbarui!', 'success');
+        modal.classList.add('hidden');
+        loadTeamAccounts();
+      } catch (err) {
+        KK.toast(err.message, 'error');
+      }
+    });
+  };
+
+  window.__admDeleteTeamAccount = async function (id) {
+    if (!confirm('Hapus akun admin/staf ini?')) return;
+    try {
+      await KK.api(`/api/admin/team/${id}`, { method: 'DELETE' });
+      KK.toast('Akun admin/staf dihapus.', 'success');
+      loadTeamAccounts();
+    } catch (err) {
+      KK.toast(err.message, 'error');
+    }
+  };
+
+  // ===========================================================================
+  // 15. SETTINGS & SUPABASE (Admin Only)
   // ===========================================================================
   async function loadSettings() {
     const panel = document.getElementById('tab-settings');
-    const { settings } = await KK.api('/api/admin/settings');
+    const [{ settings }, supaRes] = await Promise.all([
+      KK.api('/api/admin/settings'),
+      KK.api('/api/admin/supabase/status').catch(() => ({ supabase: { configured: false, schema_file: 'database/schema_supabase.sql' } })),
+    ]);
+    const supa = supaRes.supabase || {};
 
     panel.innerHTML = `
       <div>
         <span class="kk-kicker">Konfigurasi</span>
-        <h1 class="text-2xl sm:text-3xl font-medium text-[#5C3317] mt-1">Pengaturan Toko &amp; Pembayaran</h1>
+        <h1 class="text-2xl sm:text-3xl font-medium text-[#5C3317] mt-1">Pengaturan Toko &amp; Database</h1>
       </div>
       <div class="kk-card p-6 space-y-5">
         <div class="p-4 rounded-2xl kk-glass-subtle flex flex-wrap items-center justify-between gap-3">
@@ -2147,6 +2362,46 @@
           </div>
         </form>
       </div>
+
+      <div class="kk-card p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-medium text-[#5C3317]">Database Supabase (PostgreSQL Cloud)</h2>
+            <p class="text-xs text-stone-500 mt-0.5">
+              Jalankan <code>${KK.escapeHtml(supa.schema_file || 'database/schema_supabase.sql')}</code> di Supabase SQL Editor, lalu hubungkan URL &amp; Service Role Key di sini atau lewat file <code>.env</code>.
+            </p>
+          </div>
+          <span class="px-3 py-1 rounded-full text-[11px] font-bold ${supa.configured ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-stone-700'}">
+            ${supa.configured ? 'Terkonfigurasi' : 'Belum Dikonfigurasi'}
+          </span>
+        </div>
+
+        <form id="supabase-config-form" class="grid sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold mb-1">Supabase Project URL</label>
+            <input type="url" name="url" value="${KK.escapeHtml(supa.url || '')}" placeholder="https://xxxx.supabase.co" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">Service Role Key ${supa.has_key ? `(${KK.escapeHtml(supa.masked_key)})` : ''}</label>
+            <input type="password" name="service_role_key" placeholder="${supa.has_key ? 'Kosongkan jika tidak ingin mengubah key' : 'eyJhbGciOi...'}" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+              <input type="checkbox" name="auto_sync" ${supa.auto_sync !== false ? 'checked' : ''} />
+              Sinkronisasi otomatis ke Supabase saat ada pesanan atau perubahan data
+            </label>
+          </div>
+          <div class="sm:col-span-2 flex flex-wrap gap-2.5">
+            <button type="submit" class="kk-btn-primary px-5 py-2.5 rounded-full text-xs">Simpan Konfigurasi</button>
+            <button type="button" id="supa-test-btn" class="kk-btn-glass px-5 py-2.5 rounded-full text-xs">Tes Koneksi</button>
+            <button type="button" id="supa-sync-btn" class="kk-btn-brown px-5 py-2.5 rounded-full text-xs">Sinkronkan Data ke Supabase</button>
+          </div>
+        </form>
+        <div id="supa-status-note" class="text-xs text-stone-500">
+          ${supa.last_sync_at ? `Sinkronisasi terakhir: <strong>${KK.escapeHtml(supa.last_sync_at)}</strong>` : 'Belum pernah disinkronkan ke Supabase.'}
+          ${supa.last_sync_error ? `<div class="text-red-600 mt-1">Error terakhir: ${KK.escapeHtml(supa.last_sync_error)}</div>` : ''}
+        </div>
+      </div>
     `;
 
     document.getElementById('settings-form').addEventListener('submit', async (e) => {
@@ -2160,6 +2415,50 @@
         KK.toast('Pengaturan toko disimpan!', 'success');
       } catch (err) {
         KK.toast(err.message, 'error');
+      }
+    });
+
+    document.getElementById('supabase-config-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const formEl = e.target;
+      try {
+        await KK.api('/api/admin/supabase/config', {
+          method: 'PUT',
+          body: {
+            url: formEl.url.value.trim(),
+            service_role_key: formEl.service_role_key.value.trim() || undefined,
+            auto_sync: formEl.auto_sync.checked,
+          },
+        });
+        KK.toast('Konfigurasi Supabase disimpan!', 'success');
+        loadSettings();
+      } catch (err) {
+        KK.toast(err.message, 'error');
+      }
+    });
+
+    document.getElementById('supa-test-btn').addEventListener('click', async () => {
+      const note = document.getElementById('supa-status-note');
+      try {
+        const res = await KK.api('/api/admin/supabase/test', { method: 'POST' });
+        KK.toast(res.message || 'Koneksi Supabase berhasil!', 'success');
+        note.innerHTML = `<span class="text-emerald-700 font-semibold">${KK.escapeHtml(res.message)}</span>`;
+      } catch (err) {
+        KK.toast(err.message, 'error');
+        note.innerHTML = `<span class="text-red-600 font-semibold">${KK.escapeHtml(err.message)}</span>`;
+      }
+    });
+
+    document.getElementById('supa-sync-btn').addEventListener('click', async () => {
+      const note = document.getElementById('supa-status-note');
+      try {
+        const res = await KK.api('/api/admin/supabase/sync', { method: 'POST' });
+        const total = Object.values(res.counts || {}).reduce((a, b) => a + Number(b || 0), 0);
+        KK.toast(`Berhasil sinkronisasi ${total} baris data ke Supabase!`, 'success');
+        note.innerHTML = `<span class="text-emerald-700 font-semibold">Berhasil sinkronisasi ${total} baris pada ${KK.escapeHtml(res.synced_at)}</span>`;
+      } catch (err) {
+        KK.toast(err.message, 'error');
+        note.innerHTML = `<span class="text-red-600 font-semibold">${KK.escapeHtml(err.message)}</span>`;
       }
     });
   }

@@ -16,6 +16,7 @@ const {
   createOrder,
 } = require('../services/orderService');
 const { buildPublicPaymentMethods, findCustomPaymentMethod } = require('../services/paymentConfigService');
+const { scheduleSupabaseSync } = require('../services/supabaseService');
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -101,6 +102,7 @@ function createPublicRouter(db) {
   router.post('/orders', (req, res) => {
     try {
       const result = createOrder(db, req.body || {}, req.user);
+      scheduleSupabaseSync(db);
       return res.status(201).json(result);
     } catch (err) {
       return res.status(err.status || 400).json({ error: err.message || 'Gagal membuat pesanan.' });
@@ -136,6 +138,12 @@ function createPublicRouter(db) {
     }
     if (order.payment_method === 'cod') {
       return res.status(400).json({ error: 'Pesanan Cash on Delivery (COD) dibayar tunai saat pesanan diterima, tidak memerlukan unggah bukti transfer.' });
+    }
+    if (order.order_status === 'Dibatalkan') {
+      return res.status(400).json({ error: 'Pesanan yang sudah dibatalkan tidak dapat menerima bukti pembayaran.' });
+    }
+    if (order.payment_status === 'Berhasil') {
+      return res.status(400).json({ error: 'Pembayaran pesanan ini sudah terverifikasi berhasil.' });
     }
     if (!req.file) {
       return res.status(400).json({ error: 'File bukti pembayaran wajib diunggah.' });
@@ -185,6 +193,7 @@ function createPublicRouter(db) {
       `${senderName} mengunggah bukti pembayaran untuk pesanan ${order.order_code}.`
     );
 
+    scheduleSupabaseSync(db);
     return res.json({ order: getOrderDetail(db, order.id) });
   });
 
@@ -208,6 +217,11 @@ function createPublicRouter(db) {
     const product = db.prepare('SELECT id FROM products WHERE id = ?').get(productId);
     if (!product) return res.status(404).json({ error: 'Produk tidak ditemukan.' });
 
+    const existingRev = db.prepare('SELECT id FROM reviews WHERE order_id = ? AND product_id = ?').get(order.id, productId);
+    if (existingRev) {
+      return res.status(409).json({ error: 'Anda sudah mengirim ulasan untuk produk pada pesanan ini.' });
+    }
+
     const ins = db.prepare(`
       INSERT INTO reviews (order_id, product_id, customer_id, customer_name, rating, comment, is_approved, is_featured)
       VALUES (?, ?, ?, ?, ?, ?, 0, 0)
@@ -224,6 +238,7 @@ function createPublicRouter(db) {
       `${order.customer_name} mengirim ulasan (${rating}/5) untuk pesanan ${order.order_code}.`
     );
 
+    scheduleSupabaseSync(db);
     return res.status(201).json({ review });
   });
 

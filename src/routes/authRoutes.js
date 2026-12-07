@@ -7,6 +7,7 @@ const {
   clearSessionCookie,
   requireCsrf,
 } = require('../middleware/auth');
+const { scheduleSupabaseSync } = require('../services/supabaseService');
 
 function createAuthRouter(db) {
   const router = express.Router();
@@ -61,7 +62,8 @@ function createAuthRouter(db) {
     }
 
     const { sid, csrfToken } = createSession(db, userId);
-    setSessionCookie(res, sid);
+    setSessionCookie(res, sid, req);
+    scheduleSupabaseSync(db);
 
     return res.status(201).json({
       user: { id: userId, name, email, role: 'customer', phone },
@@ -83,7 +85,7 @@ function createAuthRouter(db) {
     }
 
     const { sid, csrfToken } = createSession(db, user.id);
-    setSessionCookie(res, sid);
+    setSessionCookie(res, sid, req);
 
     return res.json({
       user: {
@@ -101,7 +103,7 @@ function createAuthRouter(db) {
     if (req.session) {
       deleteSession(db, req.session.id);
     }
-    clearSessionCookie(res);
+    clearSessionCookie(res, req);
     return res.json({ ok: true });
   });
 

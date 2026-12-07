@@ -3,7 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="KETELA KITA" />
   <meta name="theme-color" id="kk-theme-color" content="#F6F2EA" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
   <title>KETELA KITA — Ketela Mustofa + Teri Renyah &amp; Gurih</title>
   <meta name="description" content="KETELA KITA adalah UMKM camilan Ketela Mustofa + Ikan Teri renyah dengan varian Original dan Pedas. Pesan online mudah, tersedia Paket Hemat 3 pcs." />
   <meta name="keywords" content="Ketela Mustofa, Ketela Teri, Camilan UMKM, KETELA KITA, Snack Mahasiswa, Paket Hemat Ketela" />
@@ -38,12 +44,12 @@
 
   <!-- 2. Hero Section, 3. Slogan Brand, 4. Tombol Beli Sekarang -->
   <section class="kk-gradient-hero relative border-b border-[#F3E5CE]">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-24 grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-16 lg:py-24 grid lg:grid-cols-12 gap-8 lg:gap-12 items-center">
       <div class="lg:col-span-6 kk-reveal">
-        <span class="kk-eyebrow mb-5">
+        <span class="kk-eyebrow mb-4 sm:mb-5">
           UMKM Camilan Lokal — Produksi Harian
         </span>
-        <h1 class="kk-display text-[2.25rem] sm:text-[3.35rem] lg:text-[4.1rem] font-medium text-[#5C3317] leading-[1.06] tracking-tight">
+        <h1 class="kk-display text-[1.95rem] sm:text-[3.35rem] lg:text-[4.1rem] font-medium text-[#5C3317] leading-[1.08] tracking-tight">
           <span id="hero-slogan">Renyahnya Ketela, Nikmatnya Kebersamaan.</span>
         </h1>
         <p id="hero-tagline" class="mt-5 text-base sm:text-lg text-stone-700 leading-relaxed max-w-xl font-normal">
@@ -296,8 +302,8 @@
   </a>
 
   <!-- Product Detail Modal -->
-  <div id="product-detail-modal" class="hidden fixed inset-0 z-50 kk-modal-backdrop flex items-center justify-center p-4">
-    <div class="kk-modal-glass max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 relative">
+  <div id="product-detail-modal" class="hidden fixed inset-0 z-50 kk-modal-backdrop flex items-center justify-center p-3 sm:p-4">
+    <div class="kk-modal-glass max-w-2xl w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-8 relative">
       <button type="button" onclick="closeDetailModal()" aria-label="Tutup detail produk" class="absolute top-4 right-4 w-10 h-10 rounded-full kk-glass-subtle hover:bg-stone-200 flex items-center justify-center font-semibold text-stone-700">✕</button>
       <div id="product-detail-body"></div>
     </div>
@@ -305,7 +311,7 @@
 
   <!-- Cart & Checkout Drawer -->
   <div id="cart-drawer" class="hidden fixed inset-0 z-50 kk-modal-backdrop flex justify-end">
-    <div class="kk-drawer-glass w-full max-w-lg h-full flex flex-col">
+    <div class="kk-drawer-glass w-full max-w-lg h-[100dvh] flex flex-col">
       <div class="px-5 py-4 border-b border-[#F3E5CE] flex items-center justify-between">
         <div>
           <h3 class="kk-display font-medium text-xl text-[#5C3317]">Keranjang &amp; Checkout</h3>
@@ -314,7 +320,7 @@
         <button type="button" onclick="closeCartDrawer()" aria-label="Tutup keranjang" class="w-10 h-10 rounded-full kk-glass-subtle hover:bg-stone-200 flex items-center justify-center font-semibold text-stone-700">✕</button>
       </div>
 
-      <div class="flex-1 overflow-y-auto p-5 space-y-5">
+      <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]">
         <div id="cart-items-list" class="space-y-3"></div>
 
         <!-- Promo Code -->
@@ -379,8 +385,8 @@
   </div>
 
   <!-- Payment Instruction & Proof Upload Modal -->
-  <div id="payment-instruction-modal" class="hidden fixed inset-0 z-50 kk-modal-backdrop flex items-center justify-center p-4">
-    <div class="kk-modal-glass max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 relative">
+  <div id="payment-instruction-modal" class="hidden fixed inset-0 z-50 kk-modal-backdrop flex items-center justify-center p-3 sm:p-4">
+    <div class="kk-modal-glass max-w-xl w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-8 relative">
       <button type="button" onclick="closePaymentModal()" aria-label="Tutup instruksi pembayaran" class="absolute top-4 right-4 w-10 h-10 rounded-full kk-glass-subtle hover:bg-stone-200 flex items-center justify-center font-semibold text-stone-700">✕</button>
       <div id="payment-instruction-body"></div>
     </div>

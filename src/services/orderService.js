@@ -1,6 +1,18 @@
+const fs = require('node:fs');
+const path = require('node:path');
 const { withTransaction } = require('../db');
 const { generateCode, sanitizeText, normalizeWhatsapp } = require('../security');
 const { findCustomPaymentMethod } = require('./paymentConfigService');
+
+const PUBLIC_DIR = path.join(__dirname, '..', '..', 'public');
+
+function isAvailableImageUrl(url) {
+  if (!url || typeof url !== 'string') return false;
+  if (!url.startsWith('/uploads/')) return true;
+  const candidate = path.resolve(path.join(PUBLIC_DIR, url.replace(/^\/+/, '')));
+  if (!candidate.startsWith(path.resolve(PUBLIC_DIR))) return false;
+  return fs.existsSync(candidate);
+}
 
 function getSettingsMap(db) {
   const rows = db.prepare('SELECT key, value FROM settings').all();
@@ -43,7 +55,8 @@ function buildContactInfo(settings = {}) {
 function buildBrandingInfo(settings = {}) {
   const brandName = settings.brand_name || 'KETELA KITA';
   const brandSubtitle = settings.brand_subtitle || 'Ketela Mustofa & Teri';
-  const brandLogo = settings.brand_logo || '';
+  const rawLogo = settings.brand_logo || '';
+  const brandLogo = isAvailableImageUrl(rawLogo) ? rawLogo : '';
   return {
     brand_name: brandName,
     brand_subtitle: brandSubtitle,
@@ -142,11 +155,17 @@ function getCatalog(db, { includeInactive = false } = {}) {
       ? (bundle ? bundle.allowed_variants.reduce((acc, v) => acc + Number(v.stock_qty || 0), 0) : 0)
       : pVars.reduce((acc, v) => acc + Number(v.stock_qty || 0), 0);
 
+    const availablePrimary = pImgs.find((img) => isAvailableImageUrl(img.image_url));
+    const defaultImg = p.is_bundle ? '/images/paket-hemat.jpg' : '/images/ketela-original.jpg';
+    const resolvedImages = includeInactive
+      ? pImgs.map((img) => (isAvailableImageUrl(img.image_url) ? img : { ...img, image_url: defaultImg }))
+      : pImgs.filter((img) => isAvailableImageUrl(img.image_url));
+
     return {
       ...p,
       variants: pVars,
-      images: pImgs,
-      primary_image: pImgs[0]?.image_url || (p.is_bundle ? '/images/paket-hemat.jpg' : '/images/ketela-original.jpg'),
+      images: resolvedImages,
+      primary_image: availablePrimary?.image_url || defaultImg,
       bundle,
       total_stock: totalStock,
     };
@@ -261,7 +280,11 @@ function createOrder(db, payload, sessionUser = null) {
 
     for (const reqItem of rawItems) {
       const productId = Number(reqItem.product_id);
-      const quantity = Math.max(1, Math.floor(Number(reqItem.quantity) || 0));
+      const rawQty = Number(reqItem.quantity);
+      if (!Number.isFinite(rawQty) || rawQty < 1 || rawQty > 999) {
+        throw Object.assign(new Error('Jumlah produk harus antara 1 sampai 999 pcs.'), { status: 400 });
+      }
+      const quantity = Math.floor(rawQty);
       const product = db.prepare('SELECT * FROM products WHERE id = ? AND is_active = 1').get(productId);
       if (!product) {
         throw Object.assign(new Error('Produk tidak ditemukan atau sedang nonaktif.'), { status: 400 });

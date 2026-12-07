@@ -25,11 +25,24 @@ html {
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   background-color: var(--kk-bg);
   color: var(--kk-text);
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   background-color: var(--kk-bg);
   color: var(--kk-text);
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body.kk-modal-open {
+  overflow: hidden;
+}
+
+body.kk-modal-open .kk-floating-wa {
+  opacity: 0;
+  pointer-events: none;
 }
 
 a, button, input, select, textarea {
@@ -123,12 +136,14 @@ a, button, input, select, textarea {
   border: 1px solid var(--kk-border);
   border-radius: 1.5rem;
   box-shadow: 0 20px 44px -16px rgba(0, 0, 0, 0.35);
+  overscroll-behavior: contain;
 }
 
 .kk-drawer-glass {
   background: #FFFDF7;
   border-left: 1px solid var(--kk-border);
   box-shadow: -16px 0 36px rgba(0, 0, 0, 0.22);
+  overscroll-behavior: contain;
 }
 
 /* ============================================================================
@@ -184,11 +199,20 @@ button.rounded-full {
 }
 
 .kk-floating-wa {
-  bottom: 1.25rem;
+  bottom: calc(0.9rem + env(safe-area-inset-bottom, 0px));
   background-color: #1C130D;
   color: #FEF6E4;
   border: 1px solid rgba(245, 184, 46, 0.45);
   box-shadow: 0 10px 22px -8px rgba(0, 0, 0, 0.42);
+}
+
+#admin-nav {
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+#admin-nav::-webkit-scrollbar {
+  display: none;
 }
 
 .adm-tab {
@@ -263,13 +287,30 @@ button.rounded-full:active,
 
 #kk-toast-root {
   position: fixed;
-  right: 1rem;
-  bottom: 1rem;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: calc(0.9rem + env(safe-area-inset-bottom, 0px));
   z-index: 90;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  max-width: 360px;
+  pointer-events: none;
+}
+
+@media (min-width: 640px) {
+  #kk-toast-root {
+    left: auto;
+    right: 1rem;
+    max-width: 360px;
+  }
+}
+
+@media (max-width: 640px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
 }
 
 .kk-toast {

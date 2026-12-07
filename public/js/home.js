@@ -12,14 +12,6 @@
     if (bootRes.status === 'fulfilled') {
       bootData = bootRes.value;
       applyBootstrap(bootData);
-    } else if (sel.value === 'cod') {
-      hint.textContent = s.cod_note || 'Bayar tunai langsung saat pesanan tiba atau saat pengambilan di stand.';
-      preview.innerHTML = `
-        <div class="p-3 rounded-xl border border-[#F3E5CE] bg-[#FEF6E4]/60 text-xs space-y-1">
-          <div class="font-bold text-[#5C3317]">Cash on Delivery (COD)</div>
-          <div class="text-stone-600">Siapkan uang tunai pas saat pesanan diterima. Tidak perlu unggah bukti transfer, pastikan nomor WhatsApp aktif.</div>
-        </div>
-      `;
     } else {
       KK.toast('Gagal memuat data toko: ' + (bootRes.reason?.message || 'Error'), 'error');
     }
@@ -38,14 +30,6 @@
     if (s.promo_banner_active === '1' && s.promo_banner_text) {
       document.getElementById('promo-top-text').textContent = s.promo_banner_text;
       promoBar.classList.remove('hidden');
-    } else if (sel.value === 'cod') {
-      hint.textContent = s.cod_note || 'Bayar tunai langsung saat pesanan tiba atau saat pengambilan di stand.';
-      preview.innerHTML = `
-        <div class="p-3 rounded-xl border border-[#F3E5CE] bg-[#FEF6E4]/60 text-xs space-y-1">
-          <div class="font-bold text-[#5C3317]">Cash on Delivery (COD)</div>
-          <div class="text-stone-600">Siapkan uang tunai pas saat pesanan diterima. Tidak perlu unggah bukti transfer, pastikan nomor WhatsApp aktif.</div>
-        </div>
-      `;
     } else {
       promoBar.classList.add('hidden');
     }
@@ -413,14 +397,6 @@
     const unitPrice = Number(p.base_price) + Number(variant.extra_price || 0);
     if (existing) {
       existing.quantity += 1;
-    } else if (sel.value === 'cod') {
-      hint.textContent = s.cod_note || 'Bayar tunai langsung saat pesanan tiba atau saat pengambilan di stand.';
-      preview.innerHTML = `
-        <div class="p-3 rounded-xl border border-[#F3E5CE] bg-[#FEF6E4]/60 text-xs space-y-1">
-          <div class="font-bold text-[#5C3317]">Cash on Delivery (COD)</div>
-          <div class="text-stone-600">Siapkan uang tunai pas saat pesanan diterima. Tidak perlu unggah bukti transfer, pastikan nomor WhatsApp aktif.</div>
-        </div>
-      `;
     } else {
       cart.push({
         key,
@@ -479,14 +455,6 @@
     const existing = cart.find((c) => c.key === key);
     if (existing) {
       existing.quantity += 1;
-    } else if (sel.value === 'cod') {
-      hint.textContent = s.cod_note || 'Bayar tunai langsung saat pesanan tiba atau saat pengambilan di stand.';
-      preview.innerHTML = `
-        <div class="p-3 rounded-xl border border-[#F3E5CE] bg-[#FEF6E4]/60 text-xs space-y-1">
-          <div class="font-bold text-[#5C3317]">Cash on Delivery (COD)</div>
-          <div class="text-stone-600">Siapkan uang tunai pas saat pesanan diterima. Tidak perlu unggah bukti transfer, pastikan nomor WhatsApp aktif.</div>
-        </div>
-      `;
     } else {
       cart.push({
         key,
@@ -696,6 +664,7 @@
       </div>
     `;
     modal.classList.remove('hidden');
+    document.body.classList.add('kk-modal-open');
 
     const proofForm = document.getElementById('modal-proof-upload');
     if (proofForm) {
@@ -720,9 +689,10 @@
     const p = (bootData?.catalog || []).find((x) => x.id === productId);
     if (!p) return;
     const body = document.getElementById('product-detail-body');
+    const fallbackImg = p.is_bundle ? '/images/paket-hemat.jpg' : '/images/ketela-original.jpg';
     body.innerHTML = `
       <div class="space-y-4">
-        <img src="${KK.escapeHtml(p.primary_image || '/images/ketela-original.jpg')}" alt="${KK.escapeHtml(p.name)}" decoding="async" class="w-full h-64 object-cover rounded-2xl" />
+        <img src="${KK.escapeHtml(p.primary_image || fallbackImg)}" alt="${KK.escapeHtml(p.name)}" decoding="async" class="w-full h-64 object-cover rounded-2xl" onerror="this.onerror=null;this.src='${fallbackImg}'" />
         <h3 class="kk-display text-2xl text-[#5C3317]">${KK.escapeHtml(p.name)}</h3>
         <div class="kk-price text-xl font-extrabold text-[#EA580C]">${KK.formatRp(p.base_price)}</div>
         <p class="text-sm text-stone-600 leading-relaxed">${KK.escapeHtml(p.description)}</p>
@@ -737,20 +707,25 @@
       </div>
     `;
     document.getElementById('product-detail-modal').classList.remove('hidden');
+    document.body.classList.add('kk-modal-open');
   };
 
   window.closeDetailModal = function () {
     document.getElementById('product-detail-modal').classList.add('hidden');
+    document.body.classList.remove('kk-modal-open');
   };
   window.openCartDrawer = function () {
     renderCart();
     document.getElementById('cart-drawer').classList.remove('hidden');
+    document.body.classList.add('kk-modal-open');
   };
   window.closeCartDrawer = function () {
     document.getElementById('cart-drawer').classList.add('hidden');
+    document.body.classList.remove('kk-modal-open');
   };
   window.closePaymentModal = function () {
     document.getElementById('payment-instruction-modal').classList.add('hidden');
+    document.body.classList.remove('kk-modal-open');
   };
 
   document.addEventListener('DOMContentLoaded', init);

@@ -4,7 +4,7 @@ const crypto = require('node:crypto');
 const express = require('express');
 const multer = require('multer');
 const { withTransaction } = require('../db');
-const { sanitizeText, normalizeWhatsapp, validateImageBuffer } = require('../security');
+const { hashPassword, sanitizeText, normalizeWhatsapp, validateImageBuffer } = require('../security');
 const { requireRole, requireCsrf } = require('../middleware/auth');
 const {
   getSettingsMap,
@@ -26,6 +26,13 @@ const {
   updateCustomPaymentMethod,
   deleteCustomPaymentMethod,
 } = require('../services/paymentConfigService');
+const {
+  getSupabaseStatus,
+  saveSupabaseConfig,
+  testSupabaseConnection,
+  syncAllToSupabase,
+  scheduleSupabaseSync,
+} = require('../services/supabaseService');
 
 const PUBLIC_DIR = path.join(__dirname, '..', '..', 'public');
 const upload = multer({
@@ -101,6 +108,17 @@ function createAdminRouter(db) {
   // Require Admin or Staff for all /api/admin/* endpoints, plus CSRF on mutations
   router.use(requireRole('admin', 'staff'));
   router.use(requireCsrf);
+  router.use((req, res, next) => {
+    const mutating = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+    if (mutating.has(req.method) && !req.path.startsWith('/supabase/')) {
+      res.on('finish', () => {
+        if (res.statusCode >= 200 && res.statusCode < 400) {
+          scheduleSupabaseSync(db);
+        }
+      });
+    }
+    next();
+  });
 
   // =========================================================================
   // 1. OVERVIEW (Admin & Staff)
@@ -199,6 +217,9 @@ function createAdminRouter(db) {
 
     const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(orderId);
     if (!order) return res.status(404).json({ error: 'Pesanan tidak ditemukan.' });
+    if (order.order_status === 'Dibatalkan') {
+      return res.status(400).json({ error: 'Pesanan yang sudah dibatalkan tidak dapat diverifikasi pembayarannya.' });
+    }
 
     withTransaction(db, () => {
       if (action === 'approve') {
@@ -271,6 +292,9 @@ function createAdminRouter(db) {
 
     const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(orderId);
     if (!order) return res.status(404).json({ error: 'Pesanan tidak ditemukan.' });
+    if (order.order_status === 'Dibatalkan' && nextStatus !== 'Dibatalkan') {
+      return res.status(400).json({ error: 'Pesanan yang sudah dibatalkan tidak dapat diaktifkan kembali.' });
+    }
 
     withTransaction(db, () => {
       if (nextStatus === 'Dibatalkan') {
@@ -984,6 +1008,10 @@ function createAdminRouter(db) {
     if (!name) return res.status(400).json({ error: 'Nama varian wajib diisi.' });
 
     const sku = sanitizeText(req.body?.sku || '', 40) || `KK-${productId}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+    const dupSku = db.prepare('SELECT id FROM product_variants WHERE LOWER(sku) = LOWER(?)').get(sku);
+    if (dupSku) {
+      return res.status(409).json({ error: 'Kode SKU varian sudah digunakan.' });
+    }
 
     withTransaction(db, () => {
       const vr = db.prepare(`
@@ -1282,6 +1310,7 @@ function createAdminRouter(db) {
     }
 
     const settings = getSettingsMap(db);
+    scheduleSupabaseSync(db);
     return res.json({ settings, contact: buildContactInfo(settings) });
   });
 
@@ -1317,6 +1346,7 @@ function createAdminRouter(db) {
         payload.qris_image = uploadedUrl;
       }
       const method = createCustomPaymentMethod(payload);
+      scheduleSupabaseSync(db);
       return res.status(201).json({
         method,
         payment_methods: listCustomPaymentMethods({ includeInactive: true }),
@@ -1339,6 +1369,7 @@ function createAdminRouter(db) {
       if (uploadedUrl && previous.qris_image && previous.qris_image !== uploadedUrl) {
         safeUnlinkUpload(previous.qris_image, '/uploads/qris/');
       }
+      scheduleSupabaseSync(db);
       return res.json({
         method: updated,
         payment_methods: listCustomPaymentMethods({ includeInactive: true }),
@@ -1355,6 +1386,7 @@ function createAdminRouter(db) {
       if (removed.qris_image) {
         safeUnlinkUpload(removed.qris_image, '/uploads/qris/');
       }
+      scheduleSupabaseSync(db);
       return res.json({
         ok: true,
         payment_methods: listCustomPaymentMethods({ includeInactive: true }),
@@ -1362,6 +1394,188 @@ function createAdminRouter(db) {
     } catch (err) {
       return res.status(err.status || 404).json({ error: err.message || 'Metode pembayaran tidak ditemukan.' });
     }
+  });
+
+  // =========================================================================
+  // 15. SUPABASE DATABASE INTEGRATION (Admin Only)
+  // =========================================================================
+  router.get('/supabase/status', requireRole('admin'), (req, res) => {
+    return res.json({ supabase: getSupabaseStatus() });
+  });
+
+  router.put('/supabase/config', requireRole('admin'), (req, res) => {
+    try {
+      const body = req.body || {};
+      const status = saveSupabaseConfig({
+        url: body.url,
+        service_role_key: body.service_role_key ? body.service_role_key : undefined,
+        auto_sync: body.auto_sync,
+      });
+      return res.json({ supabase: status });
+    } catch (err) {
+      return res.status(err.status || 400).json({ error: err.message || 'Gagal menyimpan konfigurasi Supabase.' });
+    }
+  });
+
+  router.post('/supabase/test', requireRole('admin'), async (req, res) => {
+    const result = await testSupabaseConnection();
+    return res.status(result.ok ? 200 : 400).json(result);
+  });
+
+  router.post('/supabase/sync', requireRole('admin'), async (req, res) => {
+    try {
+      const result = await syncAllToSupabase(db);
+      return res.json({ ...result, supabase: getSupabaseStatus() });
+    } catch (err) {
+      return res.status(err.status || 502).json({ error: err.message || 'Gagal sinkronisasi ke Supabase.' });
+    }
+  });
+
+  // =========================================================================
+  // 16. ADMIN & STAFF CREDENTIALS MANAGEMENT (Admin Only)
+  // =========================================================================
+  function listTeamAccounts() {
+    return db.prepare(`
+      SELECT id, name, email, role, phone, is_active, created_at, updated_at
+      FROM users
+      WHERE role IN ('admin', 'staff')
+      ORDER BY CASE WHEN role = 'admin' THEN 0 ELSE 1 END, id ASC
+    `).all();
+  }
+
+  router.get('/team', requireRole('admin'), (req, res) => {
+    return res.json({ accounts: listTeamAccounts() });
+  });
+
+  router.post('/team', requireRole('admin'), (req, res) => {
+    const name = sanitizeText(req.body?.name, 120);
+    const email = sanitizeText(req.body?.email, 160).toLowerCase();
+    const role = req.body?.role === 'admin' ? 'admin' : req.body?.role === 'staff' ? 'staff' : '';
+    const phone = req.body?.phone ? normalizeWhatsapp(req.body.phone) : '';
+    const password = String(req.body?.password || '');
+
+    if (!name) return res.status(400).json({ error: 'Nama akun wajib diisi.' });
+    if (!email || !email.includes('@') || !email.includes('.')) {
+      return res.status(400).json({ error: 'Format email login tidak valid.' });
+    }
+    if (!role) return res.status(400).json({ error: 'Role harus admin atau staff.' });
+    if (password.length < 8) {
+      return res.status(400).json({ error: 'Password minimal 8 karakter.' });
+    }
+
+    const dup = db.prepare('SELECT id FROM users WHERE LOWER(email) = ?').get(email);
+    if (dup) {
+      return res.status(409).json({ error: 'Email sudah digunakan oleh akun lain.' });
+    }
+
+    const resIns = db.prepare(`
+      INSERT INTO users (name, email, password_hash, role, phone, is_active)
+      VALUES (?, ?, ?, ?, ?, 1)
+    `).run(name, email, hashPassword(password), role, phone || null);
+
+    const created = db.prepare(
+      'SELECT id, name, email, role, phone, is_active, created_at, updated_at FROM users WHERE id = ?'
+    ).get(Number(resIns.lastInsertRowid));
+
+    scheduleSupabaseSync(db);
+    return res.status(201).json({ user: created, accounts: listTeamAccounts() });
+  });
+
+  router.put('/team/:id', requireRole('admin'), (req, res) => {
+    const userId = Number(req.params.id);
+    const target = db.prepare("SELECT * FROM users WHERE id = ? AND role IN ('admin', 'staff')").get(userId);
+    if (!target) {
+      return res.status(404).json({ error: 'Akun admin/staf tidak ditemukan.' });
+    }
+
+    const name = req.body?.name !== undefined ? sanitizeText(req.body.name, 120) : target.name;
+    const email = req.body?.email !== undefined ? sanitizeText(req.body.email, 160).toLowerCase() : target.email.toLowerCase();
+    const role = req.body?.role !== undefined
+      ? (req.body.role === 'admin' ? 'admin' : req.body.role === 'staff' ? 'staff' : '')
+      : target.role;
+    const phone = req.body?.phone !== undefined
+      ? (String(req.body.phone || '').trim() ? normalizeWhatsapp(req.body.phone) : null)
+      : target.phone;
+    const isActive = req.body?.is_active !== undefined
+      ? (req.body.is_active === true || req.body.is_active === 1 || req.body.is_active === '1' || req.body.is_active === 'true' ? 1 : 0)
+      : target.is_active;
+    const newPassword = req.body?.new_password !== undefined ? String(req.body.new_password || '') : '';
+
+    if (!name) return res.status(400).json({ error: 'Nama akun wajib diisi.' });
+    if (!email || !email.includes('@') || !email.includes('.')) {
+      return res.status(400).json({ error: 'Format email login tidak valid.' });
+    }
+    if (!role) return res.status(400).json({ error: 'Role harus admin atau staff.' });
+    if (newPassword && newPassword.length < 8) {
+      return res.status(400).json({ error: 'Password baru minimal 8 karakter.' });
+    }
+
+    if (userId === req.user.id && (isActive === 0 || role !== 'admin')) {
+      return res.status(400).json({ error: 'Tidak dapat menonaktifkan atau menurunkan role akun Anda sendiri saat sedang login.' });
+    }
+
+    if (target.role === 'admin' && (role !== 'admin' || isActive === 0)) {
+      const activeAdmins = db.prepare("SELECT COUNT(*) AS cnt FROM users WHERE role = 'admin' AND is_active = 1").get().cnt;
+      if (activeAdmins <= 1) {
+        return res.status(400).json({ error: 'Harus ada minimal 1 akun Admin aktif.' });
+      }
+    }
+
+    const dup = db.prepare('SELECT id FROM users WHERE LOWER(email) = ? AND id != ?').get(email, userId);
+    if (dup) {
+      return res.status(409).json({ error: 'Email sudah digunakan oleh akun lain.' });
+    }
+
+    withTransaction(db, () => {
+      if (newPassword) {
+        db.prepare(`
+          UPDATE users
+          SET name = ?, email = ?, password_hash = ?, role = ?, phone = ?, is_active = ?, updated_at = datetime('now', 'localtime')
+          WHERE id = ?
+        `).run(name, email, hashPassword(newPassword), role, phone, isActive, userId);
+
+        const currentSid = req.session?.id || '';
+        db.prepare('DELETE FROM sessions WHERE user_id = ? AND id != ?').run(userId, currentSid);
+      } else {
+        db.prepare(`
+          UPDATE users
+          SET name = ?, email = ?, role = ?, phone = ?, is_active = ?, updated_at = datetime('now', 'localtime')
+          WHERE id = ?
+        `).run(name, email, role, phone, isActive, userId);
+      }
+
+      if (isActive === 0) {
+        db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
+      }
+    });
+
+    const updated = db.prepare(
+      'SELECT id, name, email, role, phone, is_active, created_at, updated_at FROM users WHERE id = ?'
+    ).get(userId);
+
+    scheduleSupabaseSync(db);
+    return res.json({ user: updated, accounts: listTeamAccounts() });
+  });
+
+  router.delete('/team/:id', requireRole('admin'), (req, res) => {
+    const userId = Number(req.params.id);
+    if (userId === req.user.id) {
+      return res.status(400).json({ error: 'Tidak dapat menghapus akun yang sedang digunakan login.' });
+    }
+    const target = db.prepare("SELECT * FROM users WHERE id = ? AND role IN ('admin', 'staff')").get(userId);
+    if (!target) {
+      return res.status(404).json({ error: 'Akun admin/staf tidak ditemukan.' });
+    }
+    if (target.role === 'admin') {
+      const adminCount = db.prepare("SELECT COUNT(*) AS cnt FROM users WHERE role = 'admin' AND is_active = 1").get().cnt;
+      if (adminCount <= 1) {
+        return res.status(400).json({ error: 'Harus ada minimal 1 akun Admin aktif.' });
+      }
+    }
+
+    db.prepare('DELETE FROM users WHERE id = ?').run(userId);
+    scheduleSupabaseSync(db);
+    return res.json({ ok: true, accounts: listTeamAccounts() });
   });
 
   return router;
