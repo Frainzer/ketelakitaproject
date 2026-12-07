@@ -128,12 +128,17 @@
       headers['X-CSRF-Token'] = state.csrfToken;
     }
 
-    const res = await fetch(url, {
-      method,
-      headers,
-      body,
-      credentials: 'same-origin',
-    });
+    let res;
+    try {
+      res = await fetch(url, {
+        method,
+        headers,
+        body,
+        credentials: 'same-origin',
+      });
+    } catch (_) {
+      throw new Error('Tidak dapat terhubung ke server. Pastikan server KETELA KITA sedang berjalan (jalankan-website.bat / npm start).');
+    }
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       const err = new Error(data.error || `Request gagal (${res.status})`);
